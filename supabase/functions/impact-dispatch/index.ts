@@ -22,15 +22,13 @@ const newToken = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Ui
 
 import { planEmails, type Ev } from '../_shared/impact-plan.ts';
 import { isSuppressed } from '../_shared/suppression.ts';
+import { postEmail } from '../_shared/mailer.ts';
 type Impact = { donation_id: string; created_at: string; fundraiser_title: string; fundraiser_slug: string | null; organizer: string | null;
   brands?: { brand: string; allocated: number; issued: number; topup: number; topup_reasons: { amount: number; reason: string }[] }[];
   coupons: { id: string; store_name: string; issued_brand?: string; brand_change_reason?: string | null; credential_type?: string | null; value: number; created_at: string; revealed_at: string | null; used_at: string | null; used_category: string | null; used_note: string | null; receipt_count: number }[] };
 
 async function sendResend(key: string, to: string, mail: { subject: string; html: string; text: string; headers?: Record<string, string> }) {
-  const r = await fetch('https://api.resend.com/emails', {
-    method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: NOTIFY_SENDER.from, reply_to: NOTIFY_SENDER.replyTo, to: [to], ...mail }),
-  });
+  const r = await postEmail(key, { from: NOTIFY_SENDER.from, reply_to: NOTIFY_SENDER.replyTo, to: [to], ...mail });
   const t = await r.text();
   if (!r.ok) throw new Error(`[${r.status}] ${t}`);
   return JSON.parse(t).id as string;

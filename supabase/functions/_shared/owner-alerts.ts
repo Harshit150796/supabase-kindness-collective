@@ -2,6 +2,7 @@
 // flushed right after an admin save and again by the 5-minute dispatcher. One email per fundraiser per flush; never contains codes.
 // deno-lint-ignore-file no-explicit-any
 import { NOTIFY_SENDER, SUPPORT_LINE, shell } from './email-layout.ts';
+import { postEmail } from './mailer.ts';
 
 const SITE = 'https://coupondonation.com';
 const usd = (n: number) => `$${Number(n).toFixed(Number(n) % 1 ? 2 : 0)}`;
@@ -65,8 +66,7 @@ export async function flushOwnerAlerts(admin: any, fundraiserId?: string) {
     const mail = renderOwnerCouponEmail({ fundraiserTitle: f.title, items, dashboardUrl: `${SITE}/fundraiser/${f.id}#coupons`, firstName: prof?.full_name?.trim().split(/\s+/)[0] });
     if (prof?.id) { await admin.from('notifications').insert({ user_id: prof.id, title: mail.subject, message: `Open your fundraiser dashboard and tap Reveal in Coupons.` }); notified++; }
     if (prof?.email && key) {
-      const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ from: NOTIFY_SENDER.from, reply_to: NOTIFY_SENDER.replyTo, to: [prof.email], ...mail }) });
+      const r = await postEmail(key, { from: NOTIFY_SENDER.from, reply_to: NOTIFY_SENDER.replyTo, to: [prof.email], ...mail });
       const t = await r.text();
       const ids = claimed.map((c: any) => c.id);
       if (r.ok) { await admin.from('coupon_owner_alerts').update({ resend_id: JSON.parse(t).id }).in('id', ids); emailed++; }

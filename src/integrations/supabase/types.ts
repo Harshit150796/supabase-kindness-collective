@@ -2070,6 +2070,8 @@ export type Database = {
           opened_at: string | null
           opens_tracked: boolean | null
           problem_at: string | null
+          provider: string
+          provider_id: string | null
           reply_to: string | null
           resend_id: string | null
           sent_at: string
@@ -2098,6 +2100,8 @@ export type Database = {
           opened_at?: string | null
           opens_tracked?: boolean | null
           problem_at?: string | null
+          provider?: string
+          provider_id?: string | null
           reply_to?: string | null
           resend_id?: string | null
           sent_at?: string
@@ -2125,6 +2129,8 @@ export type Database = {
           opened_at?: string | null
           opens_tracked?: boolean | null
           problem_at?: string | null
+          provider?: string
+          provider_id?: string | null
           reply_to?: string | null
           resend_id?: string | null
           sent_at?: string

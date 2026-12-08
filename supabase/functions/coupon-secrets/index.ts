@@ -10,6 +10,7 @@ import { flushOwnerAlerts } from '../_shared/owner-alerts.ts';
 import { renderOutsideCouponEmail } from '../_shared/outside-coupon-email.ts';
 import { NOTIFY_SENDER } from '../_shared/email-layout.ts';
 import { teamRpc } from '../_shared/auth.ts';
+import { postEmail } from '../_shared/mailer.ts';
 
 const json = (d: unknown, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 const S = z.string().max(200).optional();
@@ -154,8 +155,7 @@ async function sendOutsideConfirmation(admin: any, sourceId: string, actor: stri
   const { data: c } = await admin.from('coupons').select('store_name, issued_brand').eq('source_id', sourceId).limit(1).maybeSingle();
   const mail = renderOutsideCouponEmail({ donorName: s.donor_name, fundraiserTitle: f?.title ?? 'a fundraiser', brand: c?.issued_brand || c?.store_name || 'coupon',
     fundraiserUrl: `https://coupondonation.com/f/${f?.unique_slug ?? f?.id ?? ''}` });
-  const res = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: NOTIFY_SENDER.from, reply_to: NOTIFY_SENDER.replyTo, to: [s.donor_email], ...mail }) });
+  const res = await postEmail(key, { from: NOTIFY_SENDER.from, reply_to: NOTIFY_SENDER.replyTo, to: [s.donor_email], ...mail });
   await admin.rpc('svc_admin_log', { _actor: actor, _action: resend ? 'coupon.outside_confirmation_resend' : 'coupon.outside_confirmation', _table: 'coupon_sources', _record: sourceId, _after: { ok: res.ok } });
   if (!res.ok) {
     if (!resend) await admin.from('coupon_sources').update({ confirmation_sent_at: null }).eq('id', sourceId);

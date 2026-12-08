@@ -51,7 +51,8 @@ function Steps({ e }: { e: EmailRow }) {
     ? [{ label: 'Sent', at: e.sent_at, done: true }, { label: e.last_event === 'complained' ? 'Marked as spam' : e.last_event === 'suppressed' ? 'Not sent: address bounced before' : 'Bounced', at: e.problem_at, done: true, bad: true }]
     : [
       { label: 'Sent', at: e.sent_at, done: true },
-      { label: 'Delivered', at: e.delivered_at, done: !!e.delivered_at || ['delivered', 'opened', 'clicked'].includes(e.last_event ?? '') },
+      e.provider === 'cpaas' ? { label: 'Delivered', done: false, note: 'Zoho doesn’t report it' }
+        : { label: 'Delivered', at: e.delivered_at, done: !!e.delivered_at || ['delivered', 'opened', 'clicked'].includes(e.last_event ?? '') },
       e.opened_at || ['opened', 'clicked'].includes(e.last_event ?? '')
         ? { label: e.clicked_at ? 'Opened, link clicked' : 'Opened', at: e.opened_at, done: true }
         : { label: 'Opened', done: false, note: tracked ? 'Not yet' : 'Not tracked' },

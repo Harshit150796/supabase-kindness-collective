@@ -7,6 +7,7 @@ import { moderate, maskedExcerpt, BLOCKED_EXPLANATION } from '../_shared/moderat
 import { renderNoticeEmail, NOTIFY_SENDER } from '../_shared/email-layout.ts';
 import { flushOwnerAlerts } from '../_shared/owner-alerts.ts';
 import { teamRpc } from '../_shared/auth.ts';
+import { postEmail } from '../_shared/mailer.ts';
 
 const SITE = 'https://coupondonation.com';
 const json = (data: unknown, status = 200) =>
@@ -31,10 +32,7 @@ async function sha256(s: string) {
 async function sendEmail(to: string, email: { subject: string; html: string; text: string }) {
   const key = Deno.env.get('RESEND_API_KEY');
   if (!key) return false;
-  const r = await fetch('https://api.resend.com/emails', {
-    method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: NOTIFY_SENDER.from, reply_to: NOTIFY_SENDER.replyTo, to: [to], ...email }),
-  });
+  const r = await postEmail(key, { from: NOTIFY_SENDER.from, reply_to: NOTIFY_SENDER.replyTo, to: [to], ...email });
   return r.ok;
 }
 

@@ -14,7 +14,7 @@ export const OPENS_TRACKED_SINCE = '2026-11-04T16:40:00Z';
 /** The last site email seen opened before Resend's open tracking went off (Nov 2026); for rows without opens_tracked. */
 export const OPENS_TRACKED_UNTIL = '2026-11-20T18:52:00Z';
 
-type StatusRow = Pick<EmailRow, 'last_event'> & Partial<Pick<EmailRow, 'sent_at' | 'category' | 'opens_tracked'>>;
+type StatusRow = Pick<EmailRow, 'last_event'> & Partial<Pick<EmailRow, 'sent_at' | 'category' | 'opens_tracked' | 'provider'>>;
 
 /** Whether "not opened" means anything for this email: only where opens were tracked when it went out. */
 export function opensTracked(row: StatusRow) {
@@ -24,6 +24,8 @@ export function opensTracked(row: StatusRow) {
 
 export function emailStatusLabel(row: StatusRow, short?: boolean) {
   const e = row.last_event ?? 'sent';
+  // Sent through Zoho CPaaS: it doesn't report delivery to us, so "Sent" is all we know.
+  if (row.provider === 'cpaas' && e === 'sent') return short ? 'Sent' : 'Sent via Zoho';
   return (short || !opensTracked(row)) && e === 'delivered' ? 'Delivered' : LABEL[e] ?? e;
 }
 

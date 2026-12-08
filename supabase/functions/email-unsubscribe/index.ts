@@ -7,6 +7,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { z } from 'npm:zod@3';
 import { NOTIFY_SENDER } from '../_shared/email-layout.ts';
 import { norm, suppress, UNSUB_PAGE_URL } from '../_shared/suppression.ts';
+import { postEmail } from '../_shared/mailer.ts';
 
 const json = (d: unknown, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 const Body = z.discriminatedUnion('kind', [
@@ -67,10 +68,7 @@ Deno.serve(async (req) => {
         const link = `${UNSUB_PAGE_URL}?c=${row.token}`;
         const text = `Hi,\n\nSomeone asked to stop CouponDonation emails to this address. To confirm, open this link:\n${link}\n\nIf this wasn't you, ignore this email and nothing changes.\n\n— The CouponDonation team`;
         const html = `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#13201a;max-width:520px"><p>Hi,</p><p>Someone asked to stop CouponDonation emails to this address. To confirm, use this link:</p><p><a href="${link}" style="color:#2e7d32;font-weight:600">Confirm unsubscribe</a></p><p>If this wasn't you, ignore this email and nothing changes.</p><p>— The CouponDonation team</p></div>`;
-        const r = await fetch('https://api.resend.com/emails', {
-          method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ from: NOTIFY_SENDER.from, reply_to: NOTIFY_SENDER.replyTo, to: [email], subject: 'Confirm you want to stop CouponDonation emails', html, text }),
-        }).catch((e) => { console.error('confirm email error', e); return null; });
+        const r = await postEmail(key, { from: NOTIFY_SENDER.from, reply_to: NOTIFY_SENDER.replyTo, to: [email], subject: 'Confirm you want to stop CouponDonation emails', html, text }).catch((e) => { console.error('confirm email error', e); return null; });
         if (r && !r.ok) console.error('confirm email failed', r.status, (await r.text()).slice(0, 300));
       }
     }

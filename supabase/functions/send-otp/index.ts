@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { renderOtpEmail, EMAIL_SENDER } from "../_shared/email-layout.ts";
 import { isEmail, signupBlocked } from "../_shared/email-exists.ts";
 import { HOUR, clientIp, overLimit } from "../_shared/rate-limit.ts";
+import { postEmail } from "../_shared/mailer.ts";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 
@@ -100,13 +101,7 @@ const handler = async (req: Request): Promise<Response> => {
 
     // Send email with OTP using Resend API
     const rendered = renderOtpEmail({ code: otp, expiresInMinutes: 10 });
-    const emailResponse = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${RESEND_API_KEY}`,
-      },
-      body: JSON.stringify({
+    const emailResponse = await postEmail(RESEND_API_KEY, {
         from: EMAIL_SENDER.from,
         reply_to: EMAIL_SENDER.replyTo,
         to: [email],
@@ -114,8 +109,7 @@ const handler = async (req: Request): Promise<Response> => {
         // Plain text only: no HTML part, logo or links (founder request, Nov 22, 2026; see renderOtpEmail).
         ...(rendered.plainText ? {} : { html: rendered.html }),
         text: rendered.text,
-      }),
-    });
+      });
 
     if (!emailResponse.ok) {
       const errorData = await emailResponse.json().catch(() => null);

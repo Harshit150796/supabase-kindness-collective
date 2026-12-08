@@ -14,6 +14,7 @@ import {
   CONTACT_TOPIC_VALUES, MESSAGE_MAX, MESSAGE_MIN, MIN_FILL_MS, PER_EMAIL_PER_DAY, PER_IP_PER_HOUR, SUPPORT_EMAIL, US_REGIONS,
   cleanLine, cleanMessage, normalizeUsPhone, renderContactConfirmation, renderSupportEmail,
 } from '../_shared/contact-message.ts';
+import { postEmail } from '../_shared/mailer.ts';
 
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
@@ -76,10 +77,7 @@ async function sendEmail(to: string, replyTo: string, email: RenderedEmail): Pro
   const key = Deno.env.get('RESEND_API_KEY');
   if (!key) return 'skipped';
   try {
-    const r = await fetch('https://api.resend.com/emails', {
-      method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: NOTIFY_SENDER.from, reply_to: replyTo, to: [to], subject: email.subject, html: email.html, text: email.text }),
-    });
+    const r = await postEmail(key, { from: NOTIFY_SENDER.from, reply_to: replyTo, to: [to], subject: email.subject, html: email.html, text: email.text });
     if (!r.ok) console.error('contact email failed', r.status, (await r.text()).slice(0, 300));
     return r.ok ? 'sent' : 'failed';
   } catch (e) {

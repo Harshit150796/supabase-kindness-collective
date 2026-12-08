@@ -6,6 +6,7 @@
 // no fundraiser), and the team can see, preview, test and switch the automatic emails
 // ("automations", "set_automation", "preview", "test"), and read replies people sent ("inbox", "inbox_set").
 // Since Nov 23, 2026: "email_view" shows one sent email as it went out (codes and one-time links hidden).
+// Since Dec 8, 2026: emails go out through Zoho CPaaS when it's set up (_shared/mailer.ts), Resend otherwise.
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { requestUser, UUID_RE, teamRpc } from '../_shared/auth.ts';
@@ -16,12 +17,13 @@ import { NOTIFY_SENDER } from '../_shared/email-layout.ts';
 import { INBOX_ADDRESS } from '../_shared/email-inbox.ts';
 import { CONTENT_DAYS, contentColumns, fetchEmail } from '../_shared/email-log.ts';
 import { redactEmail } from '../_shared/email-redact.ts';
+import { isCpaasId, postEmail, type LogExtra, type MailPayload } from '../_shared/mailer.ts';
 
 const EMAIL_RE = /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i;
 const AUTOMATION_KEYS = ['organizer_gift', 'organizer_nudge', 'organizer_week', 'organizer_halfway', 'organizer_goal', 'organizer_quiet', 'welcome'];
 
-async function resend(key: string, payload: Record<string, unknown>): Promise<{ ok: boolean; id: string | null; raw: string; status: number }> {
-  const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+async function resend(key: string, payload: MailPayload, log: LogExtra = {}): Promise<{ ok: boolean; id: string | null; raw: string; status: number }> {
+  const r = await postEmail(key, payload, log);
   const raw = await r.text();
   let id: string | null = null;
   if (r.ok) { try { id = (JSON.parse(raw) as { id?: string }).id ?? null; } catch { id = null; } }
@@ -149,9 +151,11 @@ Deno.serve(async (req) => {
       const key = Deno.env.get('RESEND_API_KEY');
       if (!key) return fail('Email sending is not set up.');
       const mail = renderTeamEmail({ subject: m.value.subject, body: m.value.body, name: person?.full_name, replyUrl: null });
-      const r = await resend(key, { from: TEAM_SENDER.from, reply_to: TEAM_SENDER.replyTo, to: [to], subject: mail.subject, html: mail.html, text: mail.text });
+      const r = await resend(key, { from: TEAM_SENDER.from, reply_to: TEAM_SENDER.replyTo, to: [to], subject: mail.subject, html: mail.html, text: mail.text },
+        { category: 'team', to_user_id: person?.user_id ?? null, sent_by: user.id, body: m.value.body });
       if (!r.ok) { console.error('team email', r.status, r.raw); return fail('The email could not be sent. Please try again.', 502); }
-      await admin.from('email_log').insert({ resend_id: r.id, to_email: to, to_user_id: person?.user_id ?? null, from_email: TEAM_SENDER.from,
+      // Through CPaaS the email is already logged with its text; through Resend it's logged here.
+      if (!isCpaasId(r.id)) await admin.from('email_log').insert({ resend_id: r.id, to_email: to, to_user_id: person?.user_id ?? null, from_email: TEAM_SENDER.from,
         subject: mail.subject, category: 'team', last_event: 'sent', sent_by: user.id, body: m.value.body });
       await admin.from('admin_audit_log').insert({ actor_id: user.id, action: 'person.contact', table_name: 'profiles', record_id: person?.user_id ?? null,
         after: { email: true, emailed: true, subject: m.value.subject, to: person?.user_id ? null : to } });
@@ -215,16 +219,15 @@ Deno.serve(async (req) => {
       else {
         const mail = renderTeamEmail({ subject: m.value.subject, body: m.value.body, name: owner?.full_name, fundraiserTitle: fr.title,
           replyUrl: conversationId ? `${SITE}/messages?c=${conversationId}` : null });
-        const r = await fetch('https://api.resend.com/emails', {
-          method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ from: TEAM_SENDER.from, reply_to: TEAM_SENDER.replyTo, to: [to], subject: mail.subject, html: mail.html, text: mail.text }),
-        });
+        const r = await postEmail(key, { from: TEAM_SENDER.from, reply_to: TEAM_SENDER.replyTo, to: [to], subject: mail.subject, html: mail.html, text: mail.text },
+          { category: 'team', to_user_id: fr.user_id, fundraiser_id: fid, conversation_id: conversationId, sent_by: user.id, body: m.value.body });
         const t = await r.text();
         if (!r.ok) { console.error('team email', r.status, t); emailError = 'The email could not be sent. Please try again.'; }
         else {
           emailed = true;
           const resendId = (JSON.parse(t) as { id?: string }).id ?? null;
-          await admin.from('email_log').insert({ resend_id: resendId, to_email: to.toLowerCase(), to_user_id: fr.user_id, from_email: TEAM_SENDER.from,
+          // Through CPaaS the email is already logged with its text; through Resend it's logged here.
+          if (!isCpaasId(resendId)) await admin.from('email_log').insert({ resend_id: resendId, to_email: to.toLowerCase(), to_user_id: fr.user_id, from_email: TEAM_SENDER.from,
             subject: mail.subject, category: 'team', last_event: 'sent', fundraiser_id: fid, conversation_id: conversationId, sent_by: user.id, body: m.value.body });
           // The email already carries the message; don't send the "new message" notice too.
           if (conversationId) await admin.from('notification_queue').delete().eq('recipient_user_id', fr.user_id).eq('ref_id', conversationId).is('sent_at', null);

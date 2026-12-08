@@ -4,6 +4,7 @@ import { shell, escapeHtml, INBOX_LINE, NOTIFY_SENDER, SUPPORT_EMAIL, SUPPORT_LI
 import { SHARE_HOST } from './share-preview.ts';
 import { isSuppressed } from './suppression.ts';
 import { liveShareMessage, type Beneficiary } from './share-message.ts';
+import { postEmail } from './mailer.ts';
 
 const SITE = 'https://coupondonation.com';
 const TOKEN_DAYS = 30;
@@ -115,10 +116,7 @@ export function renderWelcome(o: { firstName?: string; test?: boolean }): Render
 }
 
 export async function sendAccountMail(key: string, to: string, mail: RenderedEmail, bcc?: string[]) {
-  const r = await fetch('https://api.resend.com/emails', {
-    method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: NOTIFY_SENDER.from, reply_to: NOTIFY_SENDER.replyTo, to: [to], ...(bcc?.length ? { bcc } : {}), ...mail }),
-  });
+  const r = await postEmail(key, { from: NOTIFY_SENDER.from, reply_to: NOTIFY_SENDER.replyTo, to: [to], ...(bcc?.length ? { bcc } : {}), ...mail });
   const t = await r.text();
   if (!r.ok) throw new Error(`[${r.status}] ${t}`);
   return JSON.parse(t).id as string;

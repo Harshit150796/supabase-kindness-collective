@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { renderPasswordResetEmail, EMAIL_SENDER } from "../_shared/email-layout.ts";
 import { findAuthUserByEmail } from "../_shared/email-exists.ts";
 import { HOUR, clientIp, overLimit } from "../_shared/rate-limit.ts";
+import { postEmail } from "../_shared/mailer.ts";
 
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
@@ -119,21 +120,14 @@ const handler = async (req: Request): Promise<Response> => {
 
     // Send email via Resend
     const rendered = renderPasswordResetEmail({ resetUrl, expiresInMinutes: 60 });
-    const emailResponse = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${RESEND_API_KEY}`,
-      },
-      body: JSON.stringify({
+    const emailResponse = await postEmail(RESEND_API_KEY, {
         from: EMAIL_SENDER.from,
         reply_to: EMAIL_SENDER.replyTo,
         to: [email],
         subject: rendered.subject,
         html: rendered.html,
         text: rendered.text,
-      }),
-    });
+      });
 
 
     if (!emailResponse.ok) {

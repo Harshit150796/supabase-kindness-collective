@@ -9,6 +9,8 @@ export type EmailRow = {
   opens_tracked?: boolean;
   /** Whether its text is saved (or it was written by the team), so the viewer can show it at once. */
   has_content?: boolean;
+  /** Which service sent it: Resend reports delivery; Zoho CPaaS (since Dec 8, 2026) doesn't report it to us yet. */
+  provider?: 'resend' | 'cpaas';
 };
 
 /** What each email is about (email_topic() in the database). */

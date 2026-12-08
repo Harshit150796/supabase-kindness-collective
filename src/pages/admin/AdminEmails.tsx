@@ -149,7 +149,7 @@ export default function AdminEmails() {
             page={page} pageSize={PAGE} onPage={(p) => set('page', String(p))} rowKey={(r) => r.id} onRowClick={(r) => setOpenId(r.id)}
             rowClassName={(r) => (r.id === openId ? 'bg-muted/60' : undefined)} empty="No emails match this view." />
           {q.data && <p className="mt-3 text-xs text-muted-foreground">
-            {q.data.synced_at ? `Updated ${fmtDate(q.data.synced_at)} from Resend.` : 'Waiting for the first update from our email service.'}
+            {q.data.synced_at ? `Updated ${fmtDate(q.data.synced_at)} from Resend. Emails sent through Zoho are listed as they go out.` : 'Waiting for the first update from our email service.'}
             {q.data.oldest && ` Emails since ${fmtDate(q.data.oldest)}${q.data.history_complete ? '' : '; older history is still loading'}.`}
             {' '}Click an email to see it as it went out. Sign-in codes and one-time links are always hidden.</p>}
         </>}

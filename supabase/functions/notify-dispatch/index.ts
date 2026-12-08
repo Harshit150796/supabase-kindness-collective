@@ -3,6 +3,7 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { renderNoticeEmail, NOTIFY_SENDER } from '../_shared/email-layout.ts';
+import { postEmail } from '../_shared/mailer.ts';
 
 const SITE = 'https://coupondonation.com';
 const SUPA = Deno.env.get('SUPABASE_URL')!;
@@ -40,10 +41,7 @@ Deno.serve(async (req) => {
       footerNote: 'You can turn account notification emails off in Settings.',
       firstName: prof.full_name?.trim().split(/\s+/)[0],
     });
-    const r = await fetch('https://api.resend.com/emails', {
-      method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: NOTIFY_SENDER.from, reply_to: NOTIFY_SENDER.replyTo, to: [email], ...mail }),
-    });
+    const r = await postEmail(key, { from: NOTIFY_SENDER.from, reply_to: NOTIFY_SENDER.replyTo, to: [email], ...mail });
     if (r.ok) { await mark(); sent++; } else console.error('resend failed', n.id, r.status, await r.text());
   }
   return new Response(JSON.stringify({ due: due?.length ?? 0, sent, skipped }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
