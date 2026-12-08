@@ -1,10 +1,14 @@
 // Site emails through Zoho CPaaS, Resend as backup (founder decision, Dec 8, 2026).
 import { assert, assertEquals } from 'https://deno.land/std@0.224.0/assert/mod.ts';
-import { cpaasAllowed, cpaasLogRows, parseAddress, postEmail, toCpaas } from './mailer.ts';
+import { CPAAS_HOST, cpaasAllowed, cpaasLogRows, parseAddress, postEmail, toCpaas } from './mailer.ts';
 import { renderOtpEmail, EMAIL_SENDER, NOTIFY_SENDER } from './email-layout.ts';
 
 const root = new URL('../../../', import.meta.url);
 const read = (path: string) => Deno.readTextFileSync(new URL(path, root));
+
+Deno.test('the API host is the one the CPaaS console shows for this account', () => {
+  assertEquals(CPAAS_HOST, 'cpaas.zoho.in');
+});
 
 Deno.test('addresses are read the way the site writes them', () => {
   assertEquals(parseAddress('CouponDonation <support@coupondonation.com>'), { address: 'support@coupondonation.com', name: 'CouponDonation' });

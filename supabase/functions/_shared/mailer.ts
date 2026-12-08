@@ -12,7 +12,8 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { redactEmail } from './email-redact.ts';
 import { whereEmail } from './email-exists.ts';
 
-export const CPAAS_HOST = 'api.zeptomail.in';
+/** CouponDonation's CPaaS account sends through this host (Zoho CPaaS › agent_1 › SMTP/API › API Setup › Host). */
+export const CPAAS_HOST = 'cpaas.zoho.in';
 const RESEND_URL = 'https://api.resend.com/emails';
 const CONTENT_MAX = 200_000;
 
