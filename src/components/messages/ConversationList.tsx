@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Skeleton } from '@/components/ui/skeleton';
 import { filterInbox, listTime, previewLine, type InboxFilter, type InboxRow } from '@/lib/messaging';
 import { PersonAvatar } from './PersonAvatar';
+import { prefetchThread } from '@/hooks/useThread';
 
 const FILTERS: [InboxFilter, string][] = [['all', 'All'], ['unread', 'Unread'], ['organizing', 'Your fundraisers'], ['supporting', 'Supporting'], ['archived', 'Archived']];
 
@@ -66,7 +67,7 @@ export function ConversationList({ rows, me, active, filter, query, onFilter, on
               const selected = r.id === active;
               return (
                 <li key={r.id}>
-                  <button type="button" onClick={() => onOpen(r.id)} aria-current={selected ? 'true' : undefined}
+                  <button type="button" onClick={() => onOpen(r.id)} onMouseEnter={() => prefetchThread(r.id)} onFocus={() => prefetchThread(r.id)} aria-current={selected ? 'true' : undefined}
                     className={`flex w-full items-center gap-3 rounded-2xl p-3 text-left transition-colors ${selected ? 'bg-secondary' : 'hover:bg-secondary/60'}`}>
                     <PersonAvatar person={r.other} size="lg" fundraiser={r.fundraiser} />
                     <span className="min-w-0 flex-1">
@@ -82,7 +83,7 @@ export function ConversationList({ rows, me, active, filter, query, onFilter, on
                       </span>
                       {!compact && (
                         <span className="mt-0.5 block truncate text-xs text-muted-foreground">
-                          {r.kind === 'team' ? 'Team · ' : r.role === 'organizer' ? 'Your fundraiser · ' : 'You support · '}{r.fundraiser?.title ?? 'Fundraiser'}{r.closed ? ' · closed' : ''}
+                          {r.kind === 'team' ? 'Team · ' : r.role === 'organizer' ? 'Your fundraiser · ' : 'You support · '}{r.fundraiser?.title ?? (r.kind === 'team' ? 'Messages for you' : 'Fundraiser')}{r.closed ? ' · closed' : ''}
                         </span>
                       )}
                     </span>

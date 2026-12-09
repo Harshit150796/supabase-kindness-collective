@@ -8,9 +8,10 @@ export type FundraiserCard = {
   cover_photo_url?: string | null; fundraiser_images?: { image_url: string; is_primary?: boolean | null; display_order?: number | null }[] | null;
 };
 export type InboxRow = {
-  id: string; kind: 'supporter' | 'team'; status: string; role: 'supporter' | 'organizer';
+  /** 'member': the person's own thread with the CouponDonation team, not about a fundraiser (Dec 9, 2026). */
+  id: string; kind: 'supporter' | 'team'; status: string; role: 'supporter' | 'organizer' | 'member';
   last_message_at: string; created_at: string;
-  fundraiser: FundraiserCard; other: Person; people: Record<string, Person> | null;
+  fundraiser: FundraiserCard | null; other: Person; people: Record<string, Person> | null;
   last: { id: string; sender_id: string; mine: boolean; body: string; deleted: boolean; created_at: string } | null;
   unread: number; my_read_at: string | null; other_read_at: string | null;
   pinned: boolean; muted: boolean; archived: boolean; closed: 'closed' | 'blocked' | 'fundraiser' | null;

@@ -4,6 +4,9 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Eye, Loader2 } from 'lucide-react';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { TeamInbox } from '@/components/admin/messages/TeamInbox';
+import { Broadcast } from '@/components/admin/messages/Broadcast';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { PageHeader, useTeamRole } from '@/components/admin/AdminLayout';
 import { DataTable, StatusBadge, Column } from '@/components/admin/DataTable';
@@ -19,7 +22,8 @@ import { toast } from '@/hooks/use-toast';
 type Person = { user_id: string; name: string | null; email: string | null; username: string | null; restrictions?: string[]; team?: boolean } | null;
 type Row = {
   id: string; kind?: 'supporter' | 'team'; status: string; created_at: string; last_message_at: string; removed_at: string | null; removed_reason: string | null;
-  fundraiser: { id: string; title: string; unique_slug: string | null }; supporter: Person; organizer: Person;
+  /** Null for a person's own thread with the team (Dec 9, 2026). */
+  fundraiser: { id: string; title: string; unique_slug: string | null } | null; supporter: Person; organizer: Person;
   message_count: number; flagged_count: number; removed_count: number;
 };
 type Msg = { id: string; sender: Person; side: string; body: string; status: string; flags: string[]; created_at: string; removed_reason: string | null; ref_label: string | null;
@@ -43,11 +47,38 @@ function PersonCell({ p, label }: { p: Person; label: string }) {
 type Pending = { kind: 'conversation' | 'message' | 'restrict'; id: string; person?: Person } | null;
 
 /**
+ * Admin > Messages (rebuilt Dec 9, 2026, founder request): the Team inbox (every conversation with the CouponDonation
+ * team, answered here), Send to many (one message to organizers, donors or everyone, with saved messages), and, for
+ * administrators, All conversations (the audited oversight view below).
+ */
+export default function AdminMessages() {
+  const { isAdmin, isStaff } = useTeamRole();
+  const [params, setParams] = useSearchParams();
+  const view = params.get('view') === 'send' ? 'send' : params.get('view') === 'all' && isAdmin ? 'all' : isStaff ? 'team' : isAdmin ? 'all' : 'team';
+  const pick = (v: string) => setParams((p) => { const keep = new URLSearchParams(); if (v !== 'team') keep.set('view', v); void p; return keep; });
+  return (
+    <DashboardLayout>
+      <PageHeader title="Messages" description="Talk with organizers, donors and everyone else as the CouponDonation team, send one message to many people, and keep saved messages to reuse." />
+      {!isStaff && !isAdmin ? <p className="text-sm text-muted-foreground">Staff access is required for messages.</p> : <>
+        <Tabs className="-mx-4 mb-5 overflow-x-auto px-4 sm:mx-0 sm:px-0" value={view} onValueChange={pick}>
+          <TabsList>
+            {isStaff && <TabsTrigger value="team">Team inbox</TabsTrigger>}
+            {isStaff && <TabsTrigger value="send">Send to many</TabsTrigger>}
+            {isAdmin && <TabsTrigger value="all">All conversations</TabsTrigger>}
+          </TabsList>
+        </Tabs>
+        {view === 'team' ? <TeamInbox /> : view === 'send' ? <Broadcast /> : <AllConversations />}
+      </>}
+    </DashboardLayout>
+  );
+}
+
+/**
  * Every supporter-organizer conversation, who is in it, and (on request, audited) what was said.
  * Admins can remove a conversation or a single message (hidden from both people; a sealed copy is
  * kept for one year, then deleted) and turn messaging off for a person.
  */
-export default function AdminMessages() {
+function AllConversations() {
   const { isAdmin } = useTeamRole();
   const [params, setParams] = useSearchParams();
   const status = params.get('status') || 'all';
@@ -64,7 +95,7 @@ export default function AdminMessages() {
     queryFn: () => rpc<{ rows: Row[]; total: number }>('admin_list_conversations', { _search: search, _status: status, _limit: 25, _offset: page * 25, _user: user }),
   });
 
-  const photos = useFundraiserPhotos((q.data?.rows ?? []).map((r) => r.fundraiser?.id));
+  const photos = useFundraiserPhotos((q.data?.rows ?? []).map((r) => r.fundraiser?.id).filter((x): x is string => !!x));
   const open = async (cid: string) => {
     setOpening(cid);
     try { setThread(await rpc<Thread>('admin_conversation_thread', { _cid: cid })); }
@@ -95,7 +126,8 @@ export default function AdminMessages() {
     { key: 'between', header: 'Who messaged whom', cell: (r) => (
       <div className="grid max-w-xl grid-cols-[1fr_auto_1fr] items-start gap-2">
         <PersonCell p={r.supporter} label={r.kind === 'team' ? 'Team' : 'Supporter'} /><ArrowRight className="mt-5 h-4 w-4 text-muted-foreground" aria-label="and" /><PersonCell p={r.organizer} label="Organizer" />
-        <Link className="col-span-3 flex min-w-0 items-center gap-2 text-xs text-primary" to={`/admin/fundraisers?id=${r.fundraiser.id}${r.kind === 'team' ? '&tab=contact' : ''}`}><FundraiserThumb url={photos.data?.get(r.fundraiser.id)?.photo_url ?? null} need={photos.data?.get(r.fundraiser.id)?.category} size={24} rounded="rounded" /><span className="truncate">{r.fundraiser.title}{r.kind === 'team' ? ' · reply from Contact & emails' : ''}</span></Link>
+        {r.fundraiser ? <Link className="col-span-3 flex min-w-0 items-center gap-2 text-xs text-primary" to={`/admin/fundraisers?id=${r.fundraiser.id}${r.kind === 'team' ? '&tab=contact' : ''}`}><FundraiserThumb url={photos.data?.get(r.fundraiser.id)?.photo_url ?? null} need={photos.data?.get(r.fundraiser.id)?.category} size={24} rounded="rounded" /><span className="truncate">{r.fundraiser.title}{r.kind === 'team' ? ' · answer in the Team inbox' : ''}</span></Link>
+          : <Link className="col-span-3 text-xs text-primary" to={`/admin/messages?c=${r.id}`}>Their own thread with the team · answer in the Team inbox</Link>}
       </div>
     ) },
     { key: 'count', header: 'Messages', cell: (r) => (
@@ -108,8 +140,8 @@ export default function AdminMessages() {
   ];
 
   return (
-    <DashboardLayout>
-      <PageHeader title="Messages" description="Every conversation between supporters and organizers, and the team's own threads with organizers. Opening one is recorded in the audit log." />
+    <>
+      <p className="mb-3 text-sm text-muted-foreground">Every conversation between supporters and organizers, and the team’s own threads. Opening one is recorded in the audit log.</p>
       {!isAdmin ? <p className="text-sm text-muted-foreground">Administrator access is required to read messages.</p> : <>
         <div className="mb-3 flex flex-wrap gap-2">
           <Input className="max-w-sm" aria-label="Search conversations" placeholder="Name, email, @username or fundraiser" value={search} onChange={(e) => set('q', e.target.value)} />
@@ -128,7 +160,7 @@ export default function AdminMessages() {
           {thread && <>
             <DialogHeader>
               <DialogTitle>Conversation · audited view</DialogTitle>
-              <DialogDescription>About <Link className="text-primary" to={`/admin/fundraisers?id=${thread.fundraiser.id}`}>{thread.fundraiser.title}</Link>. Started {fmtDate(thread.created_at)}.</DialogDescription>
+              <DialogDescription>{thread.fundraiser ? <>About <Link className="text-primary" to={`/admin/fundraisers?id=${thread.fundraiser.id}`}>{thread.fundraiser.title}</Link>.</> : 'A person’s own thread with the team.'} Started {fmtDate(thread.created_at)}.</DialogDescription>
             </DialogHeader>
             <div className="grid gap-3 rounded-md bg-muted/50 p-3 sm:grid-cols-2">
               {([['Supporter', thread.supporter], ['Organizer', thread.organizer]] as const).map(([label, p]) => (
@@ -180,6 +212,6 @@ export default function AdminMessages() {
         description={pending?.kind === 'restrict' ? 'They won’t be able to send any message until you turn it back on.' : 'It disappears for both people right away. A sealed copy stays here for one year, then it’s deleted.'}
         confirm={pending?.kind === 'restrict' ? 'Turn off messaging' : 'Remove'}
         onCancel={() => setPending(null)} onConfirm={confirmPending} />
-    </DashboardLayout>
+    </>
   );
 }

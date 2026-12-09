@@ -3,7 +3,7 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { AdminNotFound } from '@/components/admin/AdminGateRoute';
 import { useTeamSession } from '@/hooks/useTeamSession';
 import { gatePath, rememberAdminNext } from '@/lib/adminGate';
-import { useIsFetching } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useIsFetching } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { GeoGuard } from '@/components/auth/GeoGuard';
 import { AdminLayout } from '@/components/admin/AdminLayout';
@@ -53,7 +53,21 @@ function TopProgress() {
   return <div aria-hidden="true" className={`pointer-events-none fixed inset-x-0 top-0 z-[60] h-0.5 origin-left bg-primary transition-all duration-300 ${fetching ? 'scale-x-75 opacity-100' : 'scale-x-100 opacity-0'}`} />;
 }
 
+/**
+ * The portal's own data cache (founder request, Dec 9, 2026: "everything on the admin portal should open fast and
+ * smooth"). A section seen in the last half minute opens from memory with no loading state and refreshes quietly
+ * after that; switching browser tabs doesn't refetch everything; lists kept for 15 minutes come back at once.
+ * Writes still refresh what they change, and lists that poll keep polling.
+ */
+const adminCache = new QueryClient({
+  defaultOptions: { queries: { staleTime: 30_000, gcTime: 15 * 60_000, refetchOnWindowFocus: false, retry: 1 } },
+});
+
 function Frame() {
+  return <QueryClientProvider client={adminCache}><FrameInner /></QueryClientProvider>;
+}
+
+function FrameInner() {
   const { pathname } = useLocation();
   useEffect(() => prefetchWhenIdle(Object.keys(ADMIN_LOADERS).map((p) => () => Promise.resolve(prefetchAdminPage(p)))), []);
   return (
@@ -108,6 +122,9 @@ export function AdminShell() {
   const location = useLocation();
   const wanted = `${location.pathname}${location.search}`;
   useEffect(() => { if (access === 'denied') rememberAdminNext(wanted); }, [access, wanted]);
+  // Nothing one person loaded stays in memory for the next one to sign in on this device.
+  const uid = user?.id ?? null;
+  useEffect(() => { adminCache.clear(); }, [uid]);
   if (access === 'loading') return <div className="flex min-h-dvh items-center justify-center bg-background text-muted-foreground">Loading…</div>;
   if (access === 'denied') {
     const gate = gatePath();

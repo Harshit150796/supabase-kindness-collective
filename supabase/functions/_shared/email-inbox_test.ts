@@ -36,3 +36,46 @@ Deno.test('the dispatcher copies replies, only staff can read them, and the body
   const ui = read('src/components/admin/emails/EmailInbox.tsx');
   assertEquals(ui.includes('dangerouslySetInnerHTML'), false);
 });
+
+// Emails written in the Zoho mailboxes (founder request, Dec 9, 2026).
+import { copyVerdict, isSentCopy, SENT_LOG_ADDRESS, toSentCopyRows } from './email-inbox.ts';
+
+Deno.test('a hidden copy of a mailbox email becomes one log row per recipient, as it went out', () => {
+  const copy = {
+    id: 'rc1', from: 'hello@coupondonation.com', to: ['pastor@church.org'], cc: ['office@church.org', SENT_LOG_ADDRESS], received_for: [SENT_LOG_ADDRESS],
+    subject: 'Question about Grace Church', html: '<p>Hello <img src="data:image/png;base64,AAAA"> https://coupondonation.com/f/x?token=abc</p>', text: 'Hello',
+    headers: { from: 'Harshit Agrawal <hello@coupondonation.com>', date: 'Wed, 09 Dec 2026 15:23:00 +0000' }, message_id: '<m1@zoho.in>',
+    authentication: { spf: 'pass', dkim: 'pass', dmarc: 'pass' },
+    attachments: [{ filename: 'logo.png', content_type: 'image/png', content_disposition: 'inline', content_id: 'logo', size: 900 }, { filename: 'flyer.pdf', content_type: 'application/pdf', content_disposition: 'attachment', content_id: null, size: 52000 }],
+  };
+  const rows = toSentCopyRows(copy, '2026-12-09T16:00:00.000Z');
+  assertEquals(rows.map((r) => r.to_email), ['pastor@church.org', 'office@church.org']);
+  assertEquals(rows[0].provider_id, '<m1@zoho.in>#0');
+  assertEquals(rows[0].from_email, 'Harshit Agrawal <hello@coupondonation.com>');
+  assertEquals(rows[0].sent_at, '2026-12-09T15:23:00.000Z');
+  assertEquals(rows[0].category, 'outreach');
+  assertEquals(rows[0].cc_emails, 'office@church.org');
+  assertEquals(rows[0].verified, true);
+  assertEquals(rows[0].attachments, [{ filename: 'flyer.pdf', content_type: 'application/pdf', size: 52000 }]);
+  assert(rows[0].content_html!.includes('data:image/png;base64,AAAA'), 'inline pictures are kept');
+  assert(rows[0].content_html!.includes('token=[hidden]'), 'one-time links are hidden');
+});
+
+Deno.test('only real copies from our mailboxes are logged', () => {
+  const base = { id: 'x', from: 'support@coupondonation.com', to: ['maria@gmail.com'], subject: 'Checking in', text: 'Hi' };
+  assertEquals(isSentCopy({ ...base, received_for: [SENT_LOG_ADDRESS] }), true);
+  // A copy the support mailbox forwarded to the inbox is mail sent to us, not by us.
+  assertEquals(isSentCopy({ ...base, received_for: ['inbox@outreach.coupondonation.com'] }), false);
+  assertEquals(isSentCopy({ ...base, from: 'maria@gmail.com', received_for: [SENT_LOG_ADDRESS] }), false);
+  assertEquals(isSentCopy({ ...base, from: 'hello@outreach.coupondonation.com', received_for: [SENT_LOG_ADDRESS] }), false);
+  assertEquals(isSentCopy({ ...base, to: ['support@coupondonation.com'] }), false);
+  // Forged "from us" mail fails DMARC and is dropped; unchecked mail is kept but not marked verified.
+  assertEquals(copyVerdict({ ...base, authentication: { dmarc: 'fail', dkim: 'fail' } }), 'fail');
+  assertEquals(toSentCopyRows({ ...base, received_for: [SENT_LOG_ADDRESS], authentication: { dmarc: 'fail', dkim: 'fail' } }), []);
+  assertEquals(toSentCopyRows({ ...base, received_for: [SENT_LOG_ADDRESS], authentication: null })[0].verified, null);
+  assertEquals(toSentCopyRows({ ...base, received_for: [SENT_LOG_ADDRESS] })[0].category, 'team');
+  // Emails between our own mailboxes aren't logged; a colleague in cc is left out of the rows.
+  assertEquals(toSentCopyRows({ ...base, to: ['srikanth@coupondonation.com'], received_for: [SENT_LOG_ADDRESS] }), []);
+  assertEquals(toSentCopyRows({ ...base, cc: ['srikanth@coupondonation.com'], received_for: [SENT_LOG_ADDRESS] }).map((r) => r.to_email), ['maria@gmail.com']);
+  assert(read('supabase/functions/admin-dispatch/index.ts').includes('syncSentCopies(admin, key)'));
+});

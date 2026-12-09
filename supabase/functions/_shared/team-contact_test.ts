@@ -47,7 +47,9 @@ Deno.test('Contact paths stay staff-only, audited and kept apart from supporter 
   assert(contact.includes('overLimit('), 'rate-limited');
   assert(contact.includes("action: 'organizer.contact'"), 'audited');
   assert(contact.includes("category: 'team'"), 'team emails are logged with their text');
-  assert(contact.includes(TEAM_INBOX_ID.slice(0, 8)) || contact.includes('TEAM_INBOX_ID'));
+  // Since Dec 9, 2026 the team thread is made by svc_team_post, with the team inbox as its supporter side.
+  assert(contact.includes(TEAM_INBOX_ID.slice(0, 8)) || contact.includes('TEAM_INBOX_ID') || contact.includes("admin.rpc('svc_team_post'"));
+  assert(read('supabase/migrations/20261209200000_team_inbox_email_tracker.sql').includes("VALUES (fid, public.team_inbox_id(), 'team')"));
   const send = read('supabase/functions/send-message/index.ts');
   assert(send.includes("conv.kind === 'team'"), 'send-message knows team threads');
   assert(send.includes("teamThread ? !isTeam"), 'only the fundraiser team replies in a team thread');

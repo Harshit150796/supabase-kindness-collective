@@ -26,6 +26,8 @@ export function emailStatusLabel(row: StatusRow, short?: boolean) {
   const e = row.last_event ?? 'sent';
   // Sent through Zoho CPaaS: it doesn't report delivery to us, so "Sent" is all we know.
   if (row.provider === 'cpaas' && e === 'sent') return short ? 'Sent' : 'Sent via Zoho';
+  // Written in a Zoho mailbox: Zoho Mail doesn't report delivery to us either.
+  if (row.provider === 'zoho' && e === 'sent') return short ? 'Sent' : 'Sent from Zoho Mail';
   return (short || !opensTracked(row)) && e === 'delivered' ? 'Delivered' : LABEL[e] ?? e;
 }
 

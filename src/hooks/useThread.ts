@@ -13,6 +13,24 @@ const TYPING_SEND_EVERY_MS = 2500;
 
 type Result<T> = { data?: T; error?: string; blocked?: boolean };
 
+// Conversations already seen in this visit open at once from here, then refresh (Dec 9, 2026: "messages should
+// open fast and smooth"). Hovering a conversation in the list fills it ahead of the click.
+const seen = new Map<string, ThreadMessage[]>();
+let preferred = COLUMNS;
+async function firstPage(cid: string): Promise<ThreadMessage[] | null> {
+  const run = (cols: string) => supabase.from('messages').select(cols).eq('conversation_id', cid).order('created_at', { ascending: false }).limit(PAGE);
+  let { data, error } = await run(preferred);
+  if (error && preferred === COLUMNS) { preferred = OLD_COLUMNS; ({ data, error } = await run(OLD_COLUMNS)); }
+  return error ? null : ((data ?? []) as unknown as ThreadMessage[]).reverse();
+}
+const warming = new Set<string>();
+/** Loads a conversation before it's opened (once; safe to call on every hover). */
+export function prefetchThread(cid: string) {
+  if (seen.has(cid) || warming.has(cid)) return;
+  warming.add(cid);
+  void firstPage(cid).then((rows) => { if (rows && !seen.has(cid)) seen.set(cid, rows); }).finally(() => warming.delete(cid));
+}
+
 const byTime = (a: ThreadMessage, b: ThreadMessage) => Date.parse(a.created_at) - Date.parse(b.created_at) || a.id.localeCompare(b.id);
 function merge(list: ThreadMessage[], incoming: ThreadMessage[]): ThreadMessage[] {
   // A message that arrives over realtime before the send call answers replaces its "Sending…" copy.
@@ -41,6 +59,8 @@ export function useThread(cid: string | null, me: string | undefined) {
   const lastTypingSent = useRef(0);
   const columns = useRef(COLUMNS);
 
+  useEffect(() => { if (cid && !loading) seen.set(cid, messages.filter((m) => !m.pending)); }, [cid, messages, loading]);
+
   const fetchPage = useCallback(async (before?: string) => {
     if (!cid) return [] as ThreadMessage[];
     const run = (cols: string) => {
@@ -55,13 +75,18 @@ export function useThread(cid: string | null, me: string | undefined) {
     return rows;
   }, [cid]);
 
-  // Load the conversation and listen for changes to it.
+  // Load the conversation (from memory first when it was seen before) and listen for changes to it.
   useEffect(() => {
-    setMessages([]); setTyping(null); setOthersHere(false); setLiveReadAt(null);
+    const cached = cid ? seen.get(cid) : undefined;
+    setMessages(cached ?? []); setTyping(null); setOthersHere(false); setLiveReadAt(null);
     if (!cid || !me) return;
     let alive = true;
-    setLoading(true);
-    void fetchPage().then((rows) => { if (alive) { setMessages(rows); setLoading(false); } });
+    setLoading(!cached);
+    void fetchPage().then((rows) => {
+      if (!alive) return;
+      setMessages((list) => { const pending = list.filter((m) => m.pending); return pending.length ? [...rows, ...pending].sort(byTime) : rows; });
+      setLoading(false);
+    });
 
     const changes = supabase.channel(`thread-${cid}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `conversation_id=eq.${cid}` },

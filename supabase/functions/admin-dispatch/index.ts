@@ -7,7 +7,7 @@ import { ADMIN_SENDER, shell } from '../_shared/email-layout.ts';
 import { dueChecklistEmails, dueShareAgainEmails, processAccountEmail, type AccountEmailKind } from '../_shared/account-emails.ts';
 import { syncEmailLog } from '../_shared/email-log.ts';
 import { dueOrganizerEmails, processOrganizerEmail } from '../_shared/organizer-emails.ts';
-import { syncInbox } from '../_shared/email-inbox.ts';
+import { syncInbox, syncSentCopies } from '../_shared/email-inbox.ts';
 import { postEmail } from '../_shared/mailer.ts';
 
 const SUPA = Deno.env.get('SUPABASE_URL')!;
@@ -29,7 +29,10 @@ function describe(e: Ev): { line: string; path: string; title: string } {
   switch (e.kind) {
     case 'partner': return { line: `Partner inquiry: ${p.title} · ${p.status} · ${when(p.at)}`, path: `/admin/partners?id=${e.source_id}`, title: `Partner inquiry: ${p.title}` };
     case 'fundraiser': return { line: `New fundraiser: "${p.title}" (${p.status})${p.by ? ` by ${p.by}` : ''} · ${when(p.at)}`, path: `/admin/fundraisers?id=${e.source_id}`, title: `New fundraiser: ${p.title}` };
-    case 'team_reply': return { line: `${p.name} replied to the team about "${p.title}": "${p.excerpt}" · ${when(p.at)}`, path: `/admin/fundraisers?id=${p.fundraiser_id}&tab=contact`, title: `Reply from ${p.name}: ${p.title}` };
+    // Replies open in Admin > Messages > Team inbox (Dec 9, 2026); older alerts without a conversation keep the fundraiser link.
+    case 'team_reply': return { line: `${p.name} replied to the team${p.title ? ` about "${p.title}"` : ''}: "${p.excerpt}" · ${when(p.at)}`,
+      path: p.conversation_id ? `/admin/messages?c=${p.conversation_id}` : `/admin/fundraisers?id=${p.fundraiser_id}&tab=contact`,
+      title: p.title ? `Reply from ${p.name}: ${p.title}` : `Reply from ${p.name}` };
     default: return { line: `Donation ${usd(Number(p.amount))} from ${p.name} → ${p.target} · ${when(p.at)}`, path: `/admin/donations?id=${e.source_id}`, title: `Donation ${usd(Number(p.amount))} from ${p.name}` };
   }
 }
@@ -188,6 +191,9 @@ Deno.serve(async (req) => {
 
   // 3c) Copy replies people sent to the team into email_inbox for Admin > Emails > Inbox.
   report.inbox = await syncInbox(admin, key);
+
+  // 3d) Emails our people wrote in the Zoho mailboxes (hidden copies from the Zoho outgoing rule) into email_log.
+  report.sent_copies = await syncSentCopies(admin, key);
 
   // 4) Fan out to the other dispatchers with the same secret.
   for (const fn of ['notify-dispatch', 'email-scheduler', 'impact-dispatch', 'followup-dispatch']) {

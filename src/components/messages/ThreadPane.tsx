@@ -181,10 +181,10 @@ export function ThreadPane({ row, me, onBack, onRead, onPrefs, onChanged }: {
   };
   const pref = async (p: InboxPrefs, done: string) => { if (await onPrefs(row.id, p)) toast({ title: done }); else fail('That setting wasn’t saved.'); };
 
-  const fundraiserPhoto = transformedFundraiserImage(resolveFundraiserImage(row.fundraiser), 240, 72);
+  const fundraiserPhoto = row.fundraiser ? transformedFundraiserImage(resolveFundraiserImage(row.fundraiser), 240, 72) : null;
   const fundraiserLink = row.fundraiser?.unique_slug ? `/f/${row.fundraiser.unique_slug}` : null;
   const status = t.typing ? 'typing…' : t.othersHere && !team ? 'Active now'
-    : team ? `About ${row.fundraiser?.title ?? 'your fundraiser'}`
+    : team ? (row.fundraiser ? `About ${row.fundraiser.title}` : 'Your messages with our team')
     : row.role === 'organizer' ? `Supporter · ${row.fundraiser?.title ?? ''}` : `Organizer · ${row.fundraiser?.title ?? ''}`;
   const closedText = row.closed === 'closed' ? (row.role === 'organizer' ? 'You closed this conversation. Reopen it from the menu to reply.' : 'The organizer closed this conversation.')
     : row.closed === 'blocked' ? 'You can’t message this person.' : row.closed === 'fundraiser' ? 'This fundraiser is no longer open for messages.' : null;
@@ -244,11 +244,11 @@ export function ThreadPane({ row, me, onBack, onRead, onPrefs, onChanged }: {
               <>
                 <PersonAvatar person={other} size="lg" />
                 <p className="mt-3 font-display text-2xl leading-tight text-foreground">{other.name}</p>
-                <p className="mt-1 text-sm text-muted-foreground">{team ? 'Messages from the CouponDonation team about your fundraiser' : row.role === 'organizer' ? 'A supporter of your fundraiser' : 'Organizer of the fundraiser you wrote about'}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{team ? (row.fundraiser ? 'Messages from the CouponDonation team about your fundraiser' : 'Messages from the CouponDonation team. Reply here and a person on our team will answer.') : row.role === 'organizer' ? 'A supporter of your fundraiser' : 'Organizer of the fundraiser you wrote about'}</p>
                 {fundraiserLink && (
                   <Link to={fundraiserLink} className="mt-4 flex w-full items-center gap-3 rounded-2xl bg-background p-2.5 text-left ring-1 ring-border/70 transition-colors hover:bg-secondary">
                     {fundraiserPhoto ? <img src={fundraiserPhoto} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" loading="lazy" decoding="async" /> : <span className="h-14 w-14 shrink-0 rounded-xl bg-primary-20" aria-hidden="true" />}
-                    <span className="min-w-0 flex-1"><span className="block truncate font-medium text-foreground">{row.fundraiser.title}</span><span className="text-xs text-muted-foreground">View fundraiser</span></span>
+                    <span className="min-w-0 flex-1"><span className="block truncate font-medium text-foreground">{row.fundraiser?.title}</span><span className="text-xs text-muted-foreground">View fundraiser</span></span>
                     <ExternalLink className="mr-1 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                   </Link>
                 )}

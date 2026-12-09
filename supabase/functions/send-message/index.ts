@@ -50,8 +50,10 @@ async function blockedPair(admin: Admin, a: string, b: string | null): Promise<b
 async function messageFor(admin: Admin, uid: string, messageId: string) {
   const { data: msg } = await admin.from('messages').select(MESSAGE_COLUMNS).eq('id', messageId).maybeSingle();
   if (!msg || msg.status === 'removed') return null;
-  const { data: conv } = await admin.from('conversations').select('id, fundraiser_id, supporter_id, status, kind').eq('id', msg.conversation_id).maybeSingle();
+  const { data: conv } = await admin.from('conversations').select('id, fundraiser_id, supporter_id, member_id, status, kind').eq('id', msg.conversation_id).maybeSingle();
   if (!conv || conv.status === 'removed') return null;
+  // A person's own thread with the team (no fundraiser, Dec 9, 2026): only that person writes here.
+  if (conv.member_id) return conv.member_id === uid ? { msg, conv, isTeam: false } : null;
   const { data: team } = await admin.rpc('is_fundraiser_team', { _fid: conv.fundraiser_id, _uid: uid });
   const isTeam = !!team;
   const member = conv.kind === 'team' ? isTeam : conv.supporter_id === uid || isTeam;
@@ -60,8 +62,9 @@ async function messageFor(admin: Admin, uid: string, messageId: string) {
 }
 
 /** Whether people may still write here: the conversation is open, the fundraiser too, and nobody blocked anybody. */
-async function openFor(admin: Admin, uid: string, conv: { fundraiser_id: string; supporter_id: string; status: string; kind: string }, isTeam: boolean): Promise<string | null> {
+async function openFor(admin: Admin, uid: string, conv: { fundraiser_id: string | null; supporter_id: string; member_id?: string | null; status: string; kind: string }, isTeam: boolean): Promise<string | null> {
   if (conv.status !== 'open') return 'This conversation has been closed.';
+  if (conv.member_id) return null;
   const { data: fr } = await admin.from('fundraisers').select('user_id, status').eq('id', conv.fundraiser_id).maybeSingle();
   const open = conv.kind === 'team' ? ['active', 'pending', 'paused', 'rejected', 'completed'] : ['active', 'pending'];
   if (!fr || !open.includes(fr.status ?? '')) return 'This fundraiser is no longer open for messages.';
@@ -164,8 +167,20 @@ Deno.serve(async (req) => {
   // Team threads (kind 'team') are the organizer's conversation with the CouponDonation team. Staff write
   // in them from the admin portal (admin-contact); here only the fundraiser's own team can reply.
   let teamThread = false;
+  // A person's own thread with the team, not about a fundraiser (Dec 9, 2026).
+  let memberThread = false;
 
   if (conversationId) {
+    const { data: conv } = await admin.from('conversations').select('id, fundraiser_id, supporter_id, member_id, status, kind').eq('id', conversationId).maybeSingle();
+    if (!conv) return json({ error: 'Conversation not found' }, 404);
+    if (conv.member_id) {
+      if (conv.member_id !== uid) return json({ error: 'Conversation not found' }, 404);
+      if (conv.status === 'blocked' || conv.status === 'removed') return json({ error: 'This conversation has been closed.' }, 403);
+      memberThread = true;
+      teamThread = true;
+    }
+  }
+  if (conversationId && !memberThread) {
     const { data: conv } = await admin.from('conversations').select('id, fundraiser_id, supporter_id, status, kind').eq('id', conversationId).maybeSingle();
     if (!conv) return json({ error: 'Conversation not found' }, 404);
     fundraiserId = conv.fundraiser_id;
@@ -177,10 +192,12 @@ Deno.serve(async (req) => {
     if (conv.status === 'blocked' || conv.status === 'removed') return json({ error: 'This conversation has been closed.' }, 403);
   }
 
-  const { data: fr } = await admin.from('fundraisers').select('id, user_id, status, allow_messages').eq('id', fundraiserId!).maybeSingle();
+  const { data: frRow } = memberThread ? { data: null } : await admin.from('fundraisers').select('id, user_id, status, allow_messages').eq('id', fundraiserId!).maybeSingle();
   // Organizers can answer the team about any fundraiser that isn't archived (e.g. one that was paused or sent back).
   const open = teamThread ? ['active', 'pending', 'paused', 'rejected', 'completed'] : ['active', 'pending'];
-  if (!fr || !open.includes(fr.status ?? '')) return json({ error: 'Fundraiser not found' }, 404);
+  if (!memberThread && (!frRow || !open.includes(frRow.status ?? ''))) return json({ error: 'Fundraiser not found' }, 404);
+  // In a person's own thread with the team there is no fundraiser; `fr` stands in with nothing in it.
+  const fr = frRow ?? { id: null, user_id: null, status: null, allow_messages: true };
 
   // Person-level blocks (from profiles) close messages between the two people too.
   if (!teamThread && fr.user_id !== uid && await blockedPair(admin, uid, fr.user_id)) return json({ error: 'You can’t message this person.' }, 403);
@@ -234,7 +251,7 @@ Deno.serve(async (req) => {
 
   // Optional reference to the donation/coupon this message is about (donor must own that donation).
   let ref: { ref_donation_id?: string; ref_coupon_id?: string | null; ref_label?: string } = {};
-  if (parsed.data.ref_donation_id) {
+  if (parsed.data.ref_donation_id && fr.id) {
     const { data: dn } = await admin.from('donations').select('id, fundraiser_id, created_at').eq('id', parsed.data.ref_donation_id).maybeSingle();
     const { data: own } = await admin.rpc('_is_donation_donor', { _donation_id: parsed.data.ref_donation_id, _uid: uid });
     if (dn && own && dn.fundraiser_id === fr.id) {
@@ -262,9 +279,10 @@ Deno.serve(async (req) => {
   // A reply to the CouponDonation team goes to the team's alerts (Admin > Notifications and the team email), not a person.
   if (teamThread) {
     const { data: who } = await admin.from('profiles').select('full_name').eq('user_id', uid).maybeSingle();
+    const title = fr.id ? (await admin.from('fundraisers').select('title').eq('id', fr.id).single()).data?.title ?? 'a fundraiser' : '';
     await admin.from('admin_email_events').upsert({ kind: 'team_reply', source_id: msg.id, payload: {
-      title: (await admin.from('fundraisers').select('title').eq('id', fr.id).single()).data?.title ?? 'a fundraiser',
-      name: who?.full_name?.trim() || 'The organizer', at: msg.created_at, fundraiser_id: fr.id, excerpt: result.text.slice(0, 140) } },
+      title, name: who?.full_name?.trim() || (memberThread ? 'Someone' : 'The organizer'), at: msg.created_at, fundraiser_id: fr.id ?? '',
+      conversation_id: conversationId, excerpt: result.text.slice(0, 140) } },
       { onConflict: 'kind,source_id', ignoreDuplicates: true });
     return json({ message: msg, redacted: result.redactRules.length > 0 });
   }

@@ -11,8 +11,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { toast } from '@/hooks/use-toast';
-import { EmailStatus, type EmailRow } from '@/components/admin/EmailStatus';
+import { type EmailRow } from '@/components/admin/EmailStatus';
 import { EmailViewer } from '@/components/admin/emails/EmailViewer';
+import { EmailList } from '@/components/admin/emails/EmailList';
+import { SavedMessages } from '@/components/admin/messages/SavedMessages';
 
 type Contact = {
   organizer: {
@@ -36,6 +38,7 @@ export function FundraiserContactTab({ fundraiserId, title, canWrite }: { fundra
   const [viewing, setViewing] = useState<EmailRow | null>(null);
   const emails = useQuery({ queryKey: ['adm-fr-emails', fundraiserId],
     queryFn: () => rpc<{ rows: EmailRow[]; total: number; synced_at: string | null }>('admin_email_log', { _fundraiser: fundraiserId, _category: 'not_outreach', _limit: 30, _offset: 0 }) });
+  const at = (emails.data?.rows ?? []).findIndex((e) => e.id === viewing?.id);
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
   const [inbox, setInbox] = useState(true);
@@ -107,7 +110,7 @@ export function FundraiserContactTab({ fundraiserId, title, canWrite }: { fundra
           <h3 className="font-medium">Message the organizer</h3>
           <div><Label htmlFor="contact-subject">Subject{email ? '' : ' (for email)'}</Label>
             <Input id="contact-subject" className="mt-1" value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={150} placeholder={`About "${title}"`} /></div>
-          <div><Label htmlFor="contact-body">Message</Label>
+          <div><div className="flex items-end justify-between gap-2"><Label htmlFor="contact-body">Message</Label><SavedMessages align="end" current={body} onUse={(m) => setBody(m.body.replaceAll('{fundraiser}', title).replaceAll('{first_name}', (o.name ?? '').trim().split(/\s+/)[0] || 'there'))} /></div>
             <Textarea id="contact-body" className="mt-1" rows={6} value={body} onChange={(e) => setBody(e.target.value)} maxLength={4000} placeholder="Write as the CouponDonation team. The email starts with “Hi {first name},” unless you write your own greeting. Plain text; never include coupon codes." /></div>
           <div className="space-y-1.5">
             <label className="flex items-center gap-2"><Checkbox checked={inbox} onCheckedChange={(v) => setInbox(!!v)} />Post in their CouponDonation inbox, so they can reply on the site</label>
@@ -135,21 +138,15 @@ export function FundraiserContactTab({ fundraiserId, title, canWrite }: { fundra
           <h3 className="font-medium">Emails sent to them</h3>
           {emails.data?.synced_at && <span className="text-xs text-muted-foreground">Updated {fmtDate(emails.data.synced_at)}</span>}
         </div>
-        {emails.isLoading ? <p className="mt-2 text-muted-foreground">Loading…</p> : emails.error ? <p className="mt-2 text-destructive">{(emails.error as Error).message}</p>
-          : !emails.data?.rows.length ? <p className="mt-2 text-muted-foreground">No emails recorded yet.</p> : (
-          <ul className="mt-2 divide-y divide-border">{emails.data.rows.map((e) => (
-            <li key={e.id}><button type="button" onClick={() => setViewing(e)} className="flex w-full flex-wrap items-start justify-between gap-2 py-2 text-left hover:bg-muted/40">
-              <div className="min-w-0">
-                <p className="break-words font-medium">{e.subject || '(no subject)'}</p>
-                <p className="text-xs text-muted-foreground">{fmtDate(e.sent_at)} · {e.to_email}{e.category === 'team' && e.sent_by?.name ? ` · written by ${e.sent_by.name}` : ''}</p>
-                {e.body && <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-xs text-foreground/80">{e.body}</p>}
-              </div>
-              <EmailStatus row={e} />
-            </button></li>))}
-          </ul>
-        )}
+        <div className="mt-2">
+          {emails.error ? <p className="text-destructive">{(emails.error as Error).message}</p>
+            : <EmailList compact rows={emails.data?.rows} loading={emails.isLoading} selected={viewing?.id} onOpen={setViewing} empty="No emails recorded yet." />}
+        </div>
         {(emails.data?.total ?? 0) > 30 && <Button size="sm" variant="link" className="px-0" asChild><Link to={`/admin/emails?fundraiser=${fundraiserId}`}>See all {emails.data!.total}</Link></Button>}
-        <EmailViewer email={viewing} onClose={() => setViewing(null)} />
+        <EmailViewer email={viewing} onClose={() => setViewing(null)}
+          onPrev={at > 0 ? () => setViewing(emails.data!.rows[at - 1]) : null}
+          onNext={at >= 0 && at < (emails.data?.rows.length ?? 0) - 1 ? () => setViewing(emails.data!.rows[at + 1]) : null}
+          next={at >= 0 ? [emails.data?.rows[at + 1]?.id, emails.data?.rows[at - 1]?.id] : []} />
       </section>
     </div>
   );

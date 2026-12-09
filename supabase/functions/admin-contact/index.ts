@@ -7,11 +7,15 @@
 // ("automations", "set_automation", "preview", "test"), and read replies people sent ("inbox", "inbox_set").
 // Since Nov 23, 2026: "email_view" shows one sent email as it went out (codes and one-time links hidden).
 // Since Dec 8, 2026: emails go out through Zoho CPaaS when it's set up (_shared/mailer.ts), Resend otherwise.
+// Since Dec 9, 2026 (Admin > Messages, founder request): "message" posts one team message in a person's or a
+// fundraiser's thread with the team (svc_team_post: the person gets the "new message" email notice), and
+// "broadcast" sends one message to many (organizers, donors or everyone; svc_team_broadcast), each in their own
+// thread. Staff only, rate-limited and audited, like everything here.
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { requestUser, UUID_RE, teamRpc } from '../_shared/auth.ts';
 import { overLimit, HOUR } from '../_shared/rate-limit.ts';
-import { checkTeamMessage, renderTeamEmail, SITE, TEAM_INBOX_ID, TEAM_SENDER } from '../_shared/team-contact.ts';
+import { checkTeamMessage, renderTeamEmail, SITE, TEAM_SENDER } from '../_shared/team-contact.ts';
 import { sampleEmail } from '../_shared/email-catalog.ts';
 import { NOTIFY_SENDER } from '../_shared/email-layout.ts';
 import { INBOX_ADDRESS } from '../_shared/email-inbox.ts';
@@ -135,6 +139,36 @@ Deno.serve(async (req) => {
       if (error) { console.error('inbox_set', error); return fail('Could not save. Please try again.', 500); }
       return json({ ok: true });
     }
+    // ---- Team messages (Admin > Messages): one person or fundraiser, or many people at once ----
+    if (action === 'message' || action === 'broadcast') {
+      const text = typeof body.body === 'string' ? body.body.replace(/\r\n?/g, '\n').trim() : '';
+      if (!text) return fail('Write a message.');
+      if (text.length > 2000) return fail('Keep the message under 2,000 characters.');
+      const template = UUID_RE.test(String(body.template_id ?? '')) ? String(body.template_id) : null;
+      if (action === 'message') {
+        const cid = UUID_RE.test(String(body.conversation_id ?? '')) ? String(body.conversation_id) : null;
+        const fid = UUID_RE.test(String(body.fundraiser_id ?? '')) ? String(body.fundraiser_id) : null;
+        const uid = UUID_RE.test(String(body.user_id ?? '')) ? String(body.user_id) : null;
+        if (!cid && !fid && !uid) return fail('Choose who to write to.');
+        if (await overLimit(admin, 'admin-message', user.id, 200, HOUR)) return fail('Too many messages in an hour. Please wait a little.', 429);
+        // A short wait before the email notice, so a few quick messages make one email.
+        const { data: posted, error } = await admin.rpc('svc_team_post', { _sender: user.id, _body: text, _conversation: cid, _fundraiser: fid, _member: uid,
+          _broadcast: null, _notify: true, _delay_minutes: 2 });
+        if (error || !posted) { console.error('team message', error); return fail(error?.message?.includes('removed') ? 'This conversation was removed.' : 'Could not send the message. Please try again.', 500); }
+        if (template) await admin.rpc('svc_use_message_template', { _id: template });
+        await admin.from('admin_audit_log').insert({ actor_id: user.id, action: 'team.message', table_name: 'conversations', record_id: posted.conversation_id,
+          after: { message_id: posted.message_id, person: posted.person, template_id: template } });
+        return json({ ok: true, ...posted });
+      }
+      const audience = String(body.audience ?? '');
+      if (!['organizers', 'donors', 'everyone'].includes(audience)) return fail('Choose who gets it.');
+      if (await overLimit(admin, 'admin-broadcast', user.id, 10, HOUR)) return fail('That’s 10 messages to many people this hour. Please wait a little.', 429);
+      const { data: sent, error } = await admin.rpc('svc_team_broadcast', { _sender: user.id, _audience: audience, _body: text, _template: template });
+      if (error || !sent) { console.error('broadcast', error); return fail('Could not send the message. Please try again.', 500); }
+      await admin.from('admin_audit_log').insert({ actor_id: user.id, action: 'messages.broadcast', table_name: 'team_broadcasts', record_id: sent.broadcast_id,
+        after: { audience, recipients: sent.recipients, template_id: template, body: text.slice(0, 500) } });
+      return json({ ok: true, ...sent });
+    }
     if (action !== 'send') return fail('Unknown action');
 
     // ---- An email to one person (no fundraiser): an account, or any address ----
@@ -175,37 +209,16 @@ Deno.serve(async (req) => {
     if (!fr) return fail('Fundraiser not found', 404);
     const { data: owner } = await admin.from('profiles').select('email, full_name').eq('user_id', fr.user_id).maybeSingle();
 
-    // 1) The inbox: one team thread per fundraiser.
+    // 1) The inbox: one team thread per fundraiser (svc_team_post makes it when needed). Without an email copy,
+    // the organizer gets the usual "new message" notice (throttled, respects their setting).
     let conversationId: string | null = null;
     let messageId: string | null = null;
     if (inbox) {
-      const { data: existing } = await admin.from('conversations').select('id, status').eq('fundraiser_id', fid).eq('kind', 'team').maybeSingle();
-      if (existing) {
-        conversationId = existing.id;
-        if (existing.status !== 'open') await admin.from('conversations').update({ status: 'open' }).eq('id', existing.id);
-      } else {
-        const { data: created, error } = await admin.from('conversations')
-          .insert({ fundraiser_id: fid, supporter_id: TEAM_INBOX_ID, kind: 'team' }).select('id').single();
-        if (error) {
-          // Two staff starting the thread at once: use the one that won.
-          const { data: again } = await admin.from('conversations').select('id').eq('fundraiser_id', fid).eq('kind', 'team').maybeSingle();
-          if (!again) { console.error('team thread', error); return fail('Could not start the conversation. Please try again.', 500); }
-          conversationId = again.id;
-        } else conversationId = created.id;
-      }
-      const { data: msg, error: msgErr } = await admin.from('messages')
-        .insert({ conversation_id: conversationId, sender_id: user.id, body: m.value.body, flags: [], status: 'delivered' })
-        .select('id, created_at').single();
-      if (msgErr) { console.error('team message', msgErr); return fail('Could not send the message. Please try again.', 500); }
-      messageId = msg.id;
-      await admin.from('conversations').update({ last_message_at: msg.created_at }).eq('id', conversationId);
-      // Without an email copy, the organizer gets the usual "new message" notice (throttled, respects their setting).
-      if (!email) {
-        const scheduled = new Date(Date.now() + 10 * 60_000).toISOString();
-        const { data: pending } = await admin.from('notification_queue').select('id').eq('recipient_user_id', fr.user_id).eq('ref_id', conversationId).is('sent_at', null).maybeSingle();
-        if (pending) await admin.from('notification_queue').update({ scheduled_for: scheduled }).eq('id', pending.id);
-        else await admin.from('notification_queue').insert({ recipient_user_id: fr.user_id, kind: 'team_message', ref_id: conversationId, fundraiser_id: fid, scheduled_for: scheduled });
-      }
+      const { data: posted, error: postErr } = await admin.rpc('svc_team_post', { _sender: user.id, _body: m.value.body, _conversation: null, _fundraiser: fid,
+        _member: null, _broadcast: null, _notify: !email, _delay_minutes: 10 });
+      if (postErr || !posted) { console.error('team message', postErr); return fail('Could not send the message. Please try again.', 500); }
+      conversationId = posted.conversation_id;
+      messageId = posted.message_id;
     }
 
     // 2) The email copy, from support@ so replies reach a person.

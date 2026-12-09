@@ -116,7 +116,7 @@ export default function AdminProfiles() {
             <p className="mt-3 text-sm text-muted-foreground">{sel.followers} followers · {sel.following} following · {sel.open_reports} open reports · {sel.conversations} conversations started</p>
             <div className="mt-3 flex flex-wrap gap-2">
               {sel.username && <Button size="sm" variant="outline" asChild><Link to={`/u/${sel.username}`} target="_blank">Public profile<ExternalLink className="ml-1 h-3.5 w-3.5" /></Link></Button>}
-              <Button size="sm" variant="outline" asChild><Link to={`/admin/messages?user=${sel.user_id}`}>Their conversations</Link></Button>
+              <Button size="sm" variant="outline" asChild><Link to={`/admin/messages?view=all&user=${sel.user_id}`}>Their conversations</Link></Button>
               {sel.open_reports > 0 && <Button size="sm" variant="outline" asChild><Link to="/admin/moderation?kind=reports">Reports</Link></Button>}
             </div>
 
