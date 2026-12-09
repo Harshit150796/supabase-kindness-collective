@@ -8,6 +8,7 @@ import { MenuButton } from '@/components/navigation/MenuButton';
 import { useSiteMenu } from '@/components/navigation/menuContext';
 import { signInHref } from '@/components/navigation/siteLinks';
 import { DriveBar } from '@/components/drive/DriveBar';
+import { MessagesNavButton } from '@/components/messages/MessagesNavButton';
 
 const quietLink = 'nav-quiet-link';
 const DONATE = 'Donate'.split('');
@@ -18,7 +19,8 @@ const DONATE = 'Donate'.split('');
  * At the top of the homepage it sits on the hero's own sky in light ink (night) or dark ink (day);
  * once the page moves it becomes a frosted light bar. Every page renders it; the menu itself lives
  * once at app level (SiteMenuProvider), so it works the same on every page and size. While the
- * Holiday Giving Drive runs, its green bar (DriveBar) is the header's first row on every page.
+ * Holiday Giving Drive runs, its green bar (DriveBar) is the header's first row on every page. Signed-in
+ * people also get the Messages button with its unread count beside the magnifier (Dec 9, 2026).
  */
 export function Navbar({ autoHide = true }: { autoHide?: boolean } = {}) {
   const { user, loading } = useAuth();
@@ -79,6 +81,7 @@ export function Navbar({ autoHide = true }: { autoHide?: boolean } = {}) {
             <Link to="/search" className="nav-search" aria-label="Search fundraisers" aria-current={pathname === '/search' ? 'page' : undefined}>
               <Search aria-hidden="true" strokeWidth={1.75} />
             </Link>
+            {!loading && user && <MessagesNavButton />}
             {!loading && (user
               ? <AccountMenu className="hidden md:inline-flex" />
               : !onAuthPage && <Link to={signInHref(pathname, search)} className={`hidden md:inline-flex ${quietLink}`}>Sign in</Link>)}
@@ -86,7 +89,7 @@ export function Navbar({ autoHide = true }: { autoHide?: boolean } = {}) {
               <span aria-hidden="true" className="nav-word-letters">{DONATE.map((letter, i) => <span key={i} style={{ animationDelay: `${0.36 + i * 0.04}s` }}>{letter}</span>)}</span>
               <span aria-hidden="true" className="nav-word-line" />
             </Link>
-            <MenuButton className="nav-menu-word" />
+            <MenuButton className="nav-menu-word" unreadDot={!user} />
           </div>
         </div>
       </div>

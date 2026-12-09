@@ -1026,19 +1026,28 @@ export type Database = {
       }
       conversation_reads: {
         Row: {
+          archived: boolean
           conversation_id: string
           last_read_at: string
+          muted: boolean
+          pinned: boolean
           user_id: string
         }
         ComputedFields: never
         Insert: {
+          archived?: boolean
           conversation_id: string
           last_read_at?: string
+          muted?: boolean
+          pinned?: boolean
           user_id: string
         }
         Update: {
+          archived?: boolean
           conversation_id?: string
           last_read_at?: string
+          muted?: boolean
+          pinned?: boolean
           user_id?: string
         }
         Relationships: [
@@ -3160,19 +3169,69 @@ export type Database = {
         }
         Relationships: []
       }
+      message_history: {
+        Row: {
+          conversation_id: string
+          created_at: string
+          id: string
+          kind: string
+          message_id: string
+          previous_body: string
+          sender_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          conversation_id: string
+          created_at?: string
+          id?: string
+          kind: string
+          message_id: string
+          previous_body: string
+          sender_id: string
+        }
+        Update: {
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          message_id?: string
+          previous_body?: string
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "message_history_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_history_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       messages: {
         Row: {
           body: string
           conversation_id: string
           created_at: string
+          deleted_at: string | null
+          edited_at: string | null
           flags: string[]
           id: string
+          reactions: NonNullable<Json>
           ref_coupon_id: string | null
           ref_donation_id: string | null
           ref_label: string | null
           removed_at: string | null
           removed_by: string | null
           removed_reason: string | null
+          reply_to_id: string | null
           sender_id: string
           status: string
           status_before_removal: string | null
@@ -3182,14 +3241,18 @@ export type Database = {
           body: string
           conversation_id: string
           created_at?: string
+          deleted_at?: string | null
+          edited_at?: string | null
           flags?: string[]
           id?: string
+          reactions?: NonNullable<Json>
           ref_coupon_id?: string | null
           ref_donation_id?: string | null
           ref_label?: string | null
           removed_at?: string | null
           removed_by?: string | null
           removed_reason?: string | null
+          reply_to_id?: string | null
           sender_id: string
           status?: string
           status_before_removal?: string | null
@@ -3198,14 +3261,18 @@ export type Database = {
           body?: string
           conversation_id?: string
           created_at?: string
+          deleted_at?: string | null
+          edited_at?: string | null
           flags?: string[]
           id?: string
+          reactions?: NonNullable<Json>
           ref_coupon_id?: string | null
           ref_donation_id?: string | null
           ref_label?: string | null
           removed_at?: string | null
           removed_by?: string | null
           removed_reason?: string | null
+          reply_to_id?: string | null
           sender_id?: string
           status?: string
           status_before_removal?: string | null
@@ -3216,6 +3283,13 @@ export type Database = {
             columns: ["conversation_id"]
             isOneToOne: false
             referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_reply_to_id_fkey"
+            columns: ["reply_to_id"]
+            isOneToOne: false
+            referencedRelation: "messages"
             referencedColumns: ["id"]
           },
         ]
@@ -5207,8 +5281,11 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      message_person: { Args: { _uid: string; _viewer: string }; Returns: Json }
       my_blocked_people: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_inbox: { Args: Record<PropertyKey, never>; Returns: Json }
       my_profile_notifications: { Args: { _limit?: number }; Returns: Json }
+      my_unread_count: { Args: Record<PropertyKey, never>; Returns: number }
       otp_check: { Args: { _code: string; _emails: string[] }; Returns: string }
       owner_reveal_coupon: { Args: { _coupon_id: string }; Returns: Json }
       profile_public_name: {
@@ -5358,6 +5435,10 @@ export type Database = {
         Returns: number
       }
       svc_purge_cvv: { Args: Record<PropertyKey, never>; Returns: number }
+      svc_set_reaction: {
+        Args: { _emoji: string; _mid: string; _uid: string }
+        Returns: Json
+      }
       team_inbox_id: { Args: Record<PropertyKey, never>; Returns: string }
       team_mfa_required: { Args: Record<PropertyKey, never>; Returns: boolean }
       team_session_ok: { Args: { _uid: string }; Returns: boolean }

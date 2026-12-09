@@ -22,7 +22,10 @@ type Row = {
   fundraiser: { id: string; title: string; unique_slug: string | null }; supporter: Person; organizer: Person;
   message_count: number; flagged_count: number; removed_count: number;
 };
-type Msg = { id: string; sender: Person; side: string; body: string; status: string; flags: string[]; created_at: string; removed_reason: string | null; ref_label: string | null };
+type Msg = { id: string; sender: Person; side: string; body: string; status: string; flags: string[]; created_at: string; removed_reason: string | null; ref_label: string | null;
+  // Premium messages (Dec 9, 2026): replies, edits, deletions for everyone, reactions, and the sealed earlier text.
+  reply_to_id?: string | null; edited_at?: string | null; deleted_at?: string | null; reactions?: Record<string, string> | null;
+  history?: { kind: 'edit' | 'delete'; previous_body: string; created_at: string }[] };
 type Thread = Omit<Row, 'message_count' | 'flagged_count' | 'removed_count' | 'last_message_at'> & { messages: Msg[] };
 
 const who = (p: Person) => p ? (p.name || p.username || p.email || 'Unknown') : 'Unknown';
@@ -145,13 +148,20 @@ export default function AdminMessages() {
                     <p className="text-sm"><span className="font-medium">{who(m.sender)}</span> <span className="text-muted-foreground">({m.side}) · {fmtDate(m.created_at)}</span></p>
                     <div className="flex gap-1">
                       {m.status === 'redacted' && <Badge variant="secondary">Contact details removed</Badge>}
+                      {m.edited_at && <Badge variant="secondary">Edited {fmtDate(m.edited_at)}</Badge>}
+                      {m.deleted_at && <Badge variant="secondary">Deleted by sender {fmtDate(m.deleted_at)}</Badge>}
                       {m.status === 'removed'
                         ? <Button size="sm" variant="ghost" onClick={() => run('admin_restore_message', { _mid: m.id }, 'Message restored')}>Restore</Button>
                         : <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setPending({ kind: 'message', id: m.id })}>Remove</Button>}
                     </div>
                   </div>
                   {m.ref_label && <p className="text-xs text-muted-foreground">About: {m.ref_label}</p>}
-                  <p className="mt-1 whitespace-pre-wrap break-words text-sm">{m.body}</p>
+                  {m.reply_to_id && <p className="text-xs text-muted-foreground">Reply to: {(thread.messages.find((x) => x.id === m.reply_to_id)?.body || 'a deleted message').slice(0, 120)}</p>}
+                  <p className="mt-1 whitespace-pre-wrap break-words text-sm">{m.deleted_at ? <span className="italic text-muted-foreground">Deleted by the sender. Their text is below.</span> : m.body}</p>
+                  {(m.history ?? []).map((h, i) => (
+                    <p key={i} className="mt-1 whitespace-pre-wrap break-words rounded-md bg-muted px-2 py-1 text-xs"><span className="font-medium">{h.kind === 'edit' ? 'Before an edit' : 'Text before deletion'} ({fmtDate(h.created_at)}):</span> {h.previous_body}</p>
+                  ))}
+                  {m.reactions && Object.keys(m.reactions).length > 0 && <p className="mt-1 text-xs text-muted-foreground">Reactions: {Object.values(m.reactions).join(' ')}</p>}
                   {m.status === 'removed' && <p className="mt-1 text-xs text-destructive">Removed: {m.removed_reason}</p>}
                 </li>
               ))}
