@@ -1064,47 +1064,53 @@ export type Database = {
         Row: {
           blocked_by: string | null
           created_at: string
-          fundraiser_id: string
+          fundraiser_id: string | null
           id: string
           kind: string
           last_message_at: string
+          member_id: string | null
           removed_at: string | null
           removed_by: string | null
           removed_reason: string | null
           status: string
           status_before_removal: string | null
           supporter_id: string
+          team_read_at: string | null
           updated_at: string
         }
         ComputedFields: never
         Insert: {
           blocked_by?: string | null
           created_at?: string
-          fundraiser_id: string
+          fundraiser_id?: string | null
           id?: string
           kind?: string
           last_message_at?: string
+          member_id?: string | null
           removed_at?: string | null
           removed_by?: string | null
           removed_reason?: string | null
           status?: string
           status_before_removal?: string | null
           supporter_id: string
+          team_read_at?: string | null
           updated_at?: string
         }
         Update: {
           blocked_by?: string | null
           created_at?: string
-          fundraiser_id?: string
+          fundraiser_id?: string | null
           id?: string
           kind?: string
           last_message_at?: string
+          member_id?: string | null
           removed_at?: string | null
           removed_by?: string | null
           removed_reason?: string | null
           status?: string
           status_before_removal?: string | null
           supporter_id?: string
+          team_read_at?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -2063,8 +2069,10 @@ export type Database = {
       }
       email_log: {
         Row: {
+          attachments: Json | null
           body: string | null
           category: string
+          cc_emails: string | null
           clicked_at: string | null
           content_html: string | null
           content_saved_at: string | null
@@ -2090,11 +2098,14 @@ export type Database = {
           to_user_id: string | null
           topic: string | null
           updated_at: string
+          verified: boolean | null
         }
         ComputedFields: never
         Insert: {
+          attachments?: Json | null
           body?: string | null
           category?: string
+          cc_emails?: string | null
           clicked_at?: string | null
           content_html?: string | null
           content_saved_at?: string | null
@@ -2120,10 +2131,13 @@ export type Database = {
           to_user_id?: string | null
           topic?: string | null
           updated_at?: string
+          verified?: boolean | null
         }
         Update: {
+          attachments?: Json | null
           body?: string | null
           category?: string
+          cc_emails?: string | null
           clicked_at?: string | null
           content_html?: string | null
           content_saved_at?: string | null
@@ -2149,6 +2163,7 @@ export type Database = {
           to_user_id?: string | null
           topic?: string | null
           updated_at?: string
+          verified?: boolean | null
         }
         Relationships: [
           {
@@ -2222,6 +2237,25 @@ export type Database = {
           last_resolved_at?: string | null
           name?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      email_sent_copies: {
+        Row: {
+          logged: boolean
+          resend_id: string
+          seen_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          logged?: boolean
+          resend_id: string
+          seen_at?: string
+        }
+        Update: {
+          logged?: boolean
+          resend_id?: string
+          seen_at?: string
         }
         Relationships: []
       }
@@ -3218,6 +3252,7 @@ export type Database = {
       messages: {
         Row: {
           body: string
+          broadcast_id: string | null
           conversation_id: string
           created_at: string
           deleted_at: string | null
@@ -3239,6 +3274,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           body: string
+          broadcast_id?: string | null
           conversation_id: string
           created_at?: string
           deleted_at?: string | null
@@ -3259,6 +3295,7 @@ export type Database = {
         }
         Update: {
           body?: string
+          broadcast_id?: string | null
           conversation_id?: string
           created_at?: string
           deleted_at?: string | null
@@ -3278,6 +3315,13 @@ export type Database = {
           status_before_removal?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "messages_broadcast_id_fkey"
+            columns: ["broadcast_id"]
+            isOneToOne: false
+            referencedRelation: "team_broadcasts"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "messages_conversation_id_fkey"
             columns: ["conversation_id"]
@@ -4143,6 +4187,82 @@ export type Database = {
         }
         Relationships: []
       }
+      team_broadcasts: {
+        Row: {
+          audience: string
+          body: string
+          created_at: string
+          id: string
+          recipients: number
+          sent_by: string
+          template_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          audience: string
+          body: string
+          created_at?: string
+          id?: string
+          recipients?: number
+          sent_by: string
+          template_id?: string | null
+        }
+        Update: {
+          audience?: string
+          body?: string
+          created_at?: string
+          id?: string
+          recipients?: number
+          sent_by?: string
+          template_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "team_broadcasts_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "team_message_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      team_message_templates: {
+        Row: {
+          body: string
+          created_at: string
+          created_by: string | null
+          id: string
+          last_used_at: string | null
+          pinned: boolean
+          title: string
+          updated_at: string
+          use_count: number
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          last_used_at?: string | null
+          pinned?: boolean
+          title: string
+          updated_at?: string
+          use_count?: number
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          last_used_at?: string | null
+          pinned?: boolean
+          title?: string
+          updated_at?: string
+          use_count?: number
+        }
+        Relationships: []
+      }
       trial_coupons: {
         Row: {
           brand_name: string
@@ -4505,6 +4625,10 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_delete_message_template: {
+        Args: { _id: string }
+        Returns: undefined
+      }
       admin_delete_stock_code: { Args: { _id: string }; Returns: undefined }
       admin_edit_stock_code: {
         Args: { _id: string; _patch: Json }
@@ -4514,23 +4638,30 @@ export type Database = {
         Args: {
           _category?: string
           _days?: number
+          _from?: string
           _fundraiser?: string
           _limit?: number
           _offset?: number
           _search?: string
           _status?: string
+          _to?: string
           _topic?: string
           _user?: string
         }
         Returns: Json
       }
       admin_email_stats: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_email_view: { Args: { _id: string }; Returns: Json }
       admin_fill_from_stock: {
         Args: { _brand: string; _limit?: number; _value: number }
         Returns: {
           coupon_ids: string[]
           fundraiser_id: string
         }[]
+      }
+      admin_find_people: {
+        Args: { _limit?: number; _search: string }
+        Returns: Json
       }
       admin_followup_save_persona: {
         Args: {
@@ -4723,6 +4854,10 @@ export type Database = {
         Args: { _id: string; _used: boolean }
         Returns: undefined
       }
+      admin_message_templates: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       admin_moderation_action: {
         Args: { _id: string; _kind: string; _status: string }
         Returns: undefined
@@ -4872,6 +5007,10 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_save_message_template: {
+        Args: { _body: string; _id: string; _pinned?: boolean; _title: string }
+        Returns: string
+      }
       admin_search: {
         Args: { _q: string }
         Returns: {
@@ -4936,6 +5075,22 @@ export type Database = {
         Args: { _id?: string; _patch?: Json }
         Returns: string
       }
+      admin_team_audience: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_team_broadcasts: { Args: { _limit?: number }; Returns: Json }
+      admin_team_inbox: {
+        Args: {
+          _filter?: string
+          _limit?: number
+          _offset?: number
+          _search?: string
+        }
+        Returns: Json
+      }
+      admin_team_thread: {
+        Args: { _cid: string; _mark_read?: boolean }
+        Returns: Json
+      }
+      admin_team_thread_for: { Args: { _uid: string }; Returns: Json }
       admin_update_fundraiser: {
         Args: { _id: string; _patch: Json }
         Returns: undefined
@@ -5014,6 +5169,16 @@ export type Database = {
           kind: string
           source_id: string
         }[]
+      }
+      email_address: { Args: { _s: string }; Returns: string }
+      email_log_fundraiser: {
+        Args: {
+          _fid: string
+          _provider: string
+          _provider_id: string
+          _resend_id: string
+        }
+        Returns: string
       }
       email_log_upsert: { Args: { _rows: Json }; Returns: number }
       email_status: { Args: { _resend_id: string }; Returns: Json }
@@ -5439,9 +5604,43 @@ export type Database = {
         Args: { _emoji: string; _mid: string; _uid: string }
         Returns: Json
       }
+      svc_team_broadcast: {
+        Args: {
+          _audience: string
+          _body: string
+          _sender: string
+          _template?: string
+        }
+        Returns: Json
+      }
+      svc_team_post: {
+        Args: {
+          _body: string
+          _broadcast?: string
+          _conversation?: string
+          _delay_minutes?: number
+          _fundraiser?: string
+          _member?: string
+          _notify?: boolean
+          _sender: string
+        }
+        Returns: Json
+      }
+      svc_use_message_template: { Args: { _id: string }; Returns: undefined }
+      team_audience: {
+        Args: { _audience: string }
+        Returns: {
+          user_id: string
+        }[]
+      }
       team_inbox_id: { Args: Record<PropertyKey, never>; Returns: string }
+      team_message_from_team: {
+        Args: { _fid: string; _member: string; _sender: string }
+        Returns: boolean
+      }
       team_mfa_required: { Args: Record<PropertyKey, never>; Returns: boolean }
       team_session_ok: { Args: { _uid: string }; Returns: boolean }
+      team_thread_fundraiser: { Args: { _uid: string }; Returns: string }
       username_available: { Args: { _username: string }; Returns: boolean }
       withdraw_card_donation: { Args: { _id: string }; Returns: undefined }
     }
