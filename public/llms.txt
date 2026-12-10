@@ -31,6 +31,7 @@ CouponDonation is a crowdfunding platform; gifts are not tax-deductible. Adults 
 - [How it works](https://coupondonation.com/how-it-works): Step by step for donors and for people asking for help.
 - [FAQ](https://coupondonation.com/faq): Donations, gift cards, fees, review and privacy.
 - [Partner with us](https://coupondonation.com/partners): Churches, nonprofits and community groups.
+- [Contact](https://coupondonation.com/contact): Call or text +1 (888) 268-3674, email support@coupondonation.com, or send a message.
 
 ## Legal
 

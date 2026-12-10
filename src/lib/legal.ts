@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { SMS_NUMBER, SMS_NUMBER_TEL } from '../../supabase/functions/_shared/sms-consent.ts';
 
 /**
  * One place for the legal pages' shared facts. Bump LEGAL_VERSION whenever the Terms or Privacy Policy
@@ -12,12 +13,14 @@ export const PRIVACY_UPDATED = 'December 10, 2026';
 export const COMPANY = 'CouponDonation Inc.';
 export const COMPANY_FORM = 'a Delaware corporation';
 export const LEGAL_EMAIL = 'support@coupondonation.com';
-export const LEGAL_PHONE = '+1 (315) 898-6745';
 /** The company's postal address for legal notices. Add it here and every legal page shows it. */
 export const MAILING_ADDRESS: string | null = null;
 
 // Text messages (Dec 10, 2026): the SMS Terms, the Privacy Policy and the contact form's consent box
 // read these; the server stores the same wording with each consent.
+/** The office number for calls and texts, shown on every page (footer, menu, /contact, legal pages). */
+export const LEGAL_PHONE = SMS_NUMBER;
+export const LEGAL_PHONE_TEL = SMS_NUMBER_TEL;
 export {
   SMS_BRAND, SMS_CONSENT_LINKS, SMS_CONSENT_TEXT, SMS_CONSENT_VERSION, SMS_MAX_PER_WEEK, SMS_NUMBER, SMS_NUMBER_TEL,
   SMS_PHONE_NEEDED, SMS_TYPES,

@@ -5,7 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { UpdatesOptIn, recordUpdatesConsent } from '@/components/UpdatesOptIn';
 import { SmsConsentBox } from '@/components/layout/SmsConsentBox';
-import { SMS_CONSENT_VERSION } from '@/lib/legal';
+import { LEGAL_PHONE, LEGAL_PHONE_TEL, SMS_CONSENT_VERSION } from '@/lib/legal';
 import { getUserCountry } from '@/lib/geo';
 import { US_STATES, US_TERRITORIES } from '@/data/usStates';
 import {
@@ -156,6 +156,10 @@ export function ContactClose() {
             <p className="mt-5 max-w-[34rem] text-base leading-relaxed text-muted-foreground md:mt-6 md:text-lg xl:max-w-[40rem]">
               Ask about a donation, a fundraiser or your account, or tell us what we could do better. We serve people in the United States, so we ask which state you live in.
             </p>
+            {/* Wide screens show this in the column beside the form. */}
+            <p className="mt-3 text-base leading-relaxed text-muted-foreground md:text-lg xl:hidden">
+              Prefer to talk? Call or text <a href={`tel:${LEGAL_PHONE_TEL}`} className="whitespace-nowrap font-medium text-foreground underline underline-offset-4 hover:text-primary">{LEGAL_PHONE}</a>.
+            </p>
 
             <div className="contact-stage mt-8 md:mt-9" style={sent && stageHeight ? { minHeight: stageHeight } : undefined}>
               {sent ? (
@@ -261,7 +265,7 @@ export function ContactClose() {
         <aside aria-label="Other ways to reach us" className="contact-aside hidden xl:col-span-4 xl:flex">
           <dl className="flex flex-col items-end gap-7 text-right">
             <div><dt className="text-sm text-primary-foreground/65">Prefer email?</dt><dd className="mt-1"><a href="mailto:support@coupondonation.com" className="text-lg text-primary-foreground underline-offset-4 hover:underline">support@coupondonation.com</a></dd></div>
-            <div><dt className="text-sm text-primary-foreground/65">Prefer to call?</dt><dd className="mt-1"><a href="tel:+13158986745" className="text-lg text-primary-foreground underline-offset-4 hover:underline">+1 (315) 898-6745</a></dd></div>
+            <div><dt className="text-sm text-primary-foreground/65">Call or text</dt><dd className="mt-1"><a href={`tel:${LEGAL_PHONE_TEL}`} className="text-lg text-primary-foreground underline-offset-4 hover:underline">{LEGAL_PHONE}</a></dd></div>
             <div><dt className="text-sm text-primary-foreground/65">Where we work</dt><dd className="mt-1 text-lg text-primary-foreground">United States</dd></div>
           </dl>
         </aside>

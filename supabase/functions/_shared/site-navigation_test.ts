@@ -16,7 +16,9 @@ Deno.test('every menu item comes from one list and points at a real route', asyn
   // Added: dashboard, giving, messages, contact. The admin portal is never in a menu (hidden team sign-in, Nov 2026).
   for (const to of ["'/dashboard'", "'/dashboard/giving'", "'/messages'"]) assert(links.includes(to), to);
   assert(!links.includes("to: '/admin'"));
-  assert(links.includes("to: `mailto:${SUPPORT_EMAIL}`") && links.includes("SUPPORT_EMAIL = 'support@coupondonation.com'"));
+  // Contact opens the /contact page (Dec 10, 2026); the menu still shows the support email and the office number.
+  assert(links.includes("{ label: 'Contact', to: '/contact' }") && links.includes("SUPPORT_EMAIL = 'support@coupondonation.com'"));
+  assert(links.includes('SUPPORT_PHONE = SMS_NUMBER'));
 });
 
 Deno.test('one menu for the whole app, mounted once inside the router and auth', async () => {

@@ -7,6 +7,7 @@ import logo from '@/assets/logo.png';
 import { ContactClose } from './ContactClose';
 import { COOKIE_SETTINGS_EVENT } from '@/components/PrivacyConsentBanner';
 import { MotionPauseButton } from '@/components/MotionPauseButton';
+import { LEGAL_PHONE, LEGAL_PHONE_TEL } from '@/lib/legal';
 
 const linkClass = 'inline-flex min-h-11 items-center py-2.5 transition-colors hover:text-primary-foreground';
 /** `contact={false}` leaves out the closing contact form (account and payment pages). */
@@ -43,8 +44,9 @@ export function Footer({ contact = true }: { contact?: boolean } = {}) {
           <ul className="grid grid-cols-1 gap-x-6 sm:grid-cols-2 md:grid-cols-1 md:space-y-2 text-[13px] leading-5 text-primary-foreground/85">
             <li className="flex items-center gap-2"><Mail className="h-4 w-4 shrink-0" /><a href="mailto:support@coupondonation.com" className="min-h-11 inline-flex items-center min-w-0 break-words hover:text-primary-foreground">support@<wbr />coupondonation.com</a></li>
             <li className="flex flex-wrap items-center gap-x-2"><span className="text-primary-foreground/65">Partnerships</span><a href="mailto:connect@coupondonation.com" className="min-h-11 inline-flex items-center break-words hover:text-primary-foreground">connect@<wbr />coupondonation.com</a></li>
-            <li className="flex items-center gap-2"><Phone className="h-4 w-4 shrink-0" /><a href="tel:+13158986745" className="inline-flex min-h-11 items-center">(888)-268-3674{"\n"}</a></li>
+            <li className="flex flex-wrap items-center gap-x-2"><Phone className="h-4 w-4 shrink-0" aria-hidden="true" /><a href={`tel:${LEGAL_PHONE_TEL}`} className="inline-flex min-h-11 items-center whitespace-nowrap hover:text-primary-foreground">{LEGAL_PHONE}</a><span className="text-primary-foreground/65">Call or text</span></li>
             <li className="flex min-h-11 items-center gap-2"><MapPin className="h-4 w-4 shrink-0" /><span>United States</span></li>
+            <li><Link to="/contact" className="inline-flex min-h-11 items-center font-medium text-primary-foreground underline underline-offset-4">All ways to reach us</Link></li>
           </ul>
         </div>
       </Reveal>

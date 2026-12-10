@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { SEO, breadcrumbJsonLd } from '@/components/SEO';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
-import { COMPANY, COMPANY_FORM, LEGAL_EMAIL, LEGAL_PHONE, LEGAL_UPDATED, MAILING_ADDRESS } from '@/lib/legal';
+import { COMPANY, COMPANY_FORM, LEGAL_EMAIL, LEGAL_PHONE, LEGAL_PHONE_TEL, LEGAL_UPDATED, MAILING_ADDRESS } from '@/lib/legal';
 
 export interface LegalSection { id: string; title: string; body: ReactNode }
 
@@ -68,7 +68,7 @@ export function LegalPage({ title, path, description, intro, sections, updated =
             <p className="mt-3 text-[16px] leading-relaxed text-foreground/85">
               {COMPANY}, {COMPANY_FORM}.<br />
               Email: <a href={`mailto:${LEGAL_EMAIL}`} className="font-medium text-primary underline underline-offset-2">{LEGAL_EMAIL}</a><br />
-              Phone: <a href={`tel:${LEGAL_PHONE.replace(/[^+\d]/g, '')}`} className="font-medium text-primary underline underline-offset-2">{LEGAL_PHONE}</a>
+              Phone (call or text): <a href={`tel:${LEGAL_PHONE_TEL}`} className="font-medium text-primary underline underline-offset-2">{LEGAL_PHONE}</a>
               {MAILING_ADDRESS && <><br />Mail: {MAILING_ADDRESS}</>}
             </p>
           </section>

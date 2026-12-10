@@ -5,7 +5,7 @@ import { LogOut } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useSignOut } from '@/hooks/useSignOut';
 import { MenuButton } from './MenuButton';
-import { LEGAL_LINKS, PRIMARY_LINKS, SECONDARY_LINKS, SUPPORT_EMAIL, accountLinksFor, displayName, isActivePath, signInHref, signUpHref } from './siteLinks';
+import { LEGAL_LINKS, PRIMARY_LINKS, SECONDARY_LINKS, SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_TEL, accountLinksFor, displayName, isActivePath, signInHref, signUpHref } from './siteLinks';
 
 interface SiteMenuProps {
   phase: 'open' | 'closing';
@@ -205,7 +205,10 @@ export function SiteMenu({ phase, origin, onClose, unread }: SiteMenuProps) {
                     </>
                   )}
                   <div className="site-menu-legal">
-                    <a href={`mailto:${SUPPORT_EMAIL}`} className="site-menu-minor site-menu-legal-email">{SUPPORT_EMAIL}</a>
+                    <div className="flex flex-wrap gap-x-5">
+                      <a href={`tel:${SUPPORT_PHONE_TEL}`} className="site-menu-minor whitespace-nowrap">{SUPPORT_PHONE}</a>
+                      <a href={`mailto:${SUPPORT_EMAIL}`} className="site-menu-minor site-menu-legal-email">{SUPPORT_EMAIL}</a>
+                    </div>
                     <ul className="flex flex-wrap gap-x-5">
                       {LEGAL_LINKS.map((link) => (
                         <li key={link.to}>

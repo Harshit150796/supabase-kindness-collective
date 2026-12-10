@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import { BadgeCheck, CreditCard, HandCoins, Heart, LayoutGrid, Megaphone, MessageCircle, Settings, ShieldCheck, UserRound, Users, Wallet } from 'lucide-react';
+import { SMS_NUMBER, SMS_NUMBER_TEL } from '../../../supabase/functions/_shared/sms-consent.ts';
 
 /**
  * Every navigation item on the site lives here: the header, the full-screen menu,
@@ -22,6 +23,9 @@ export interface AccountLink extends SiteLink {
 }
 
 export const SUPPORT_EMAIL = 'support@coupondonation.com';
+/** The office number for calls and texts (Dec 10, 2026). */
+export const SUPPORT_PHONE = SMS_NUMBER;
+export const SUPPORT_PHONE_TEL = SMS_NUMBER_TEL;
 
 /** The five destinations set large in the menu. */
 export const PRIMARY_LINKS: SiteLink[] = [
@@ -37,7 +41,7 @@ export const SECONDARY_LINKS: SiteLink[] = [
   { label: 'Partners', to: '/partners' },
   { label: 'Blog', to: '/blog' },
   { label: 'FAQ', to: '/faq' },
-  { label: 'Contact', to: `mailto:${SUPPORT_EMAIL}`, external: true },
+  { label: 'Contact', to: '/contact' },
 ];
 
 export const LEGAL_LINKS: SiteLink[] = [

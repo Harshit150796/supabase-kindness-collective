@@ -6,7 +6,10 @@
  * src/lib/legal.ts re-exports it. No imports, so the site can bundle it.
  */
 export const SMS_BRAND = 'CouponDonation';
-/** The RingCentral number texts come from, and where people text STOP or HELP. */
+/**
+ * The office number (RingCentral, founder request Dec 10, 2026): people call or text it, texts come
+ * from it, and STOP or HELP go to it. Every page shows it (footer, menu, /contact, legal pages).
+ */
 export const SMS_NUMBER = '+1 (888) 268-3674';
 export const SMS_NUMBER_TEL = '+18882683674';
 export const SMS_MAX_PER_WEEK = 10;
