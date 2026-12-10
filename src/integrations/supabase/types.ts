@@ -919,6 +919,9 @@ export type Database = {
           name: string
           page: string | null
           phone: string | null
+          sms_consent: boolean
+          sms_consent_at: string | null
+          sms_consent_version: string | null
           state: string
           status: string
           support_email_status: string
@@ -937,6 +940,9 @@ export type Database = {
           name: string
           page?: string | null
           phone?: string | null
+          sms_consent?: boolean
+          sms_consent_at?: string | null
+          sms_consent_version?: string | null
           state: string
           status?: string
           support_email_status?: string
@@ -954,6 +960,9 @@ export type Database = {
           name?: string
           page?: string | null
           phone?: string | null
+          sms_consent?: boolean
+          sms_consent_at?: string | null
+          sms_consent_version?: string | null
           state?: string
           status?: string
           support_email_status?: string
@@ -4186,6 +4195,63 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      sms_consents: {
+        Row: {
+          consent_text: string
+          consent_version: string
+          contact_message_id: string | null
+          created_at: string
+          email: string | null
+          id: string
+          ip_hash: string | null
+          name: string | null
+          page: string | null
+          phone: string
+          source: string
+          user_agent: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          consent_text: string
+          consent_version: string
+          contact_message_id?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          ip_hash?: string | null
+          name?: string | null
+          page?: string | null
+          phone: string
+          source: string
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          consent_text?: string
+          consent_version?: string
+          contact_message_id?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          ip_hash?: string | null
+          name?: string | null
+          page?: string | null
+          phone?: string
+          source?: string
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sms_consents_contact_message_id_fkey"
+            columns: ["contact_message_id"]
+            isOneToOne: false
+            referencedRelation: "contact_messages"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       team_broadcasts: {
         Row: {
