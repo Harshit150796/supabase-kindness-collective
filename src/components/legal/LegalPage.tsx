@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, type ReactNode } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { SEO, breadcrumbJsonLd } from '@/components/SEO';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
@@ -20,6 +20,17 @@ export function LegalPage({ title, path, description, intro, sections, updated =
   intro: ReactNode;
   sections: LegalSection[];
 }) {
+  // Links such as /terms#sms open at that section. The page renders after the browser's own jump
+  // to the anchor would have happened, so jump once it's on screen.
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (!hash) return;
+    let id = '';
+    try { id = decodeURIComponent(hash.slice(1)); } catch { return; }
+    const frame = requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }));
+    return () => cancelAnimationFrame(frame);
+  }, [hash]);
+
   return (
     <div className="min-h-dvh bg-background">
       <SEO title={title} description={description} path={path} jsonLd={breadcrumbJsonLd([{ name: 'Home', path: '/' }, { name: title, path }])} />

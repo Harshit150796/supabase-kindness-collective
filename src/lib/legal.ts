@@ -5,16 +5,23 @@ import { supabase } from '@/integrations/supabase/client';
  * change materially: people then accept the new version at their next sign-in, and it is recorded in
  * public.legal_acceptances.
  */
-export const LEGAL_VERSION = '2026-11-04';
-export const LEGAL_UPDATED = 'November 4, 2026';
-/** The Privacy Policy's own date when it changes without a new version (Nov 6, 2026: the text message section). */
-export const PRIVACY_UPDATED = 'November 6, 2026';
+export const LEGAL_VERSION = '2026-12-10';
+export const LEGAL_UPDATED = 'December 10, 2026';
+/** The Privacy Policy's own date when it changes without a new version (Dec 10, 2026: text messages). */
+export const PRIVACY_UPDATED = 'December 10, 2026';
 export const COMPANY = 'CouponDonation Inc.';
 export const COMPANY_FORM = 'a Delaware corporation';
 export const LEGAL_EMAIL = 'support@coupondonation.com';
 export const LEGAL_PHONE = '+1 (315) 898-6745';
 /** The company's postal address for legal notices. Add it here and every legal page shows it. */
 export const MAILING_ADDRESS: string | null = null;
+
+// Text messages (Dec 10, 2026): the SMS Terms, the Privacy Policy and the contact form's consent box
+// read these; the server stores the same wording with each consent.
+export {
+  SMS_BRAND, SMS_CONSENT_LINKS, SMS_CONSENT_TEXT, SMS_CONSENT_VERSION, SMS_MAX_PER_WEEK, SMS_NUMBER, SMS_NUMBER_TEL,
+  SMS_PHONE_NEEDED, SMS_TYPES,
+} from '../../supabase/functions/_shared/sms-consent.ts';
 
 export type AgreementContext = 'sign-up' | 'sign-in' | 'google' | 'apply-account' | 'fundraiser-submit' | 'card-donation';
 

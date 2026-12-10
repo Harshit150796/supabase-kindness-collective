@@ -68,6 +68,8 @@ export function greetingName(name: string): string | null {
 export type ContactMessage = {
   id: string; name: string; email: string; phone: string | null; state: string;
   topic: ContactTopic; message: string; page: string | null; createdAt: string; signedIn: boolean;
+  /** Checked the optional text message box (Dec 10, 2026). */
+  smsConsent?: boolean;
 };
 
 const WHEN = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/New_York' });
@@ -81,6 +83,7 @@ export function renderSupportEmail(m: ContactMessage): RenderedEmail {
   const rows: [string, string][] = [
     ['From', m.name], ['Email', m.email], ['Phone', formatUsPhone(m.phone) || 'Not given'], ['State', regionLabel(m.state)],
     ['About', topic], ['Sent', when], ['Page', m.page ? `${SITE_URL}${m.page}` : 'Not recorded'], ['Account', m.signedIn ? 'Signed in' : 'Not signed in'],
+    ['Texts', m.smsConsent ? 'Agreed to text messages at this phone number' : 'Did not agree to text messages'],
   ];
   const cell = 'padding:7px 0;font-family:Arial,sans-serif;font-size:14px;line-height:20px;vertical-align:top;';
   const table = rows.map(([label, value]) => `<tr><td style="${cell}width:96px;color:#6f7b74;">${label}</td><td style="${cell}color:#102017;">${escapeHtml(value)}</td></tr>`).join('');

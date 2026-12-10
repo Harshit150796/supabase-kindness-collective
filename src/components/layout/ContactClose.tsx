@@ -4,6 +4,8 @@ import { ChevronDown, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { UpdatesOptIn, recordUpdatesConsent } from '@/components/UpdatesOptIn';
+import { SmsConsentBox } from '@/components/layout/SmsConsentBox';
+import { SMS_CONSENT_VERSION } from '@/lib/legal';
 import { getUserCountry } from '@/lib/geo';
 import { US_STATES, US_TERRITORIES } from '@/data/usStates';
 import {
@@ -12,10 +14,10 @@ import {
 } from '@/lib/contactForm';
 
 const EMPTY: ContactFields = { name: '', email: '', phone: '', state: '', topic: '', message: '' };
-const ORDER: (keyof ContactFields)[] = ['name', 'email', 'phone', 'state', 'topic', 'message'];
+const ORDER: (keyof ContactFields)[] = ['name', 'email', 'state', 'phone', 'topic', 'message'];
 const COUNT = new Intl.NumberFormat('en-US');
 
-type Sent = { firstName: string; email: string; confirmed: boolean };
+type Sent = { firstName: string; email: string; confirmed: boolean; texts: boolean };
 
 function Field({ id, label, error, hint, children }: { id: string; label: ReactNode; error?: string; hint?: ReactNode; children: ReactNode }) {
   return (
@@ -49,6 +51,8 @@ export function ContactClose() {
   const [fields, setFields] = useState<ContactFields>(EMPTY);
   const [errors, setErrors] = useState<ContactErrors>({});
   const [optIn, setOptIn] = useState(false);
+  // Text messages: optional, unchecked, its own box (RingCentral's SMS registration, Dec 10, 2026).
+  const [smsOptIn, setSmsOptIn] = useState(false);
   const [sending, setSending] = useState(false);
   const [failure, setFailure] = useState('');
   const [abroad, setAbroad] = useState(false);
@@ -88,7 +92,7 @@ export function ContactClose() {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (sending) return;
-    const found = validateContact(fields);
+    const found = validateContact(fields, { smsConsent: smsOptIn });
     setErrors(found);
     setFailure('');
     const first = ORDER.find((key) => found[key]);
@@ -107,6 +111,8 @@ export function ContactClose() {
           elapsed_ms: Date.now() - shownAt.current,
           name, email,
           phone: fields.phone.trim() ? usPhoneDigits(fields.phone) : null,
+          sms_consent: smsOptIn,
+          sms_consent_version: smsOptIn ? SMS_CONSENT_VERSION : null,
           state: fields.state, topic: fields.topic,
           message: fields.message.trim(),
           page: window.location.pathname.slice(0, 300),
@@ -118,8 +124,9 @@ export function ContactClose() {
       }
       setStageHeight(formRef.current?.offsetHeight);
       if (optIn) void recordUpdatesConsent(email, 'contact');
-      setSent({ firstName: name.split(' ')[0], email, confirmed: data?.confirmed !== false });
+      setSent({ firstName: name.split(' ')[0], email, confirmed: data?.confirmed !== false, texts: smsOptIn });
       setFields(EMPTY);
+      setSmsOptIn(false);
     } catch {
       setFailure('Your message could not be sent. Check your connection and try again, or email support@coupondonation.com.');
     } finally {
@@ -157,6 +164,11 @@ export function ContactClose() {
                   <p className="mt-4 max-w-[34rem] text-base leading-relaxed text-muted-foreground md:text-lg">
                     Thanks, {sent.firstName}. Your message is with our support team{sent.confirmed ? <>, and we sent a confirmation to <span className="font-medium text-foreground">{sent.email}</span></> : null}. A person will reply from support@coupondonation.com.
                   </p>
+                  {sent.texts && (
+                    <p className="mt-3 max-w-[34rem] text-base leading-relaxed text-muted-foreground md:text-lg">
+                      You also agreed to text messages from CouponDonation. Reply STOP to any text to opt out, or HELP for help.
+                    </p>
+                  )}
                   <button type="button" onClick={again} className="contact-again mt-6">Send another message</button>
                 </div>
               ) : (
@@ -176,13 +188,6 @@ export function ContactClose() {
                       <input id="contact-email" name="email" type="email" inputMode="email" autoComplete="email" maxLength={255} placeholder="you@example.com" spellCheck={false}
                         value={fields.email} onChange={(e) => set('email', e.target.value)} aria-invalid={!!errors.email || undefined} aria-describedby={described('email')} className="contact-input" />
                     </Field>
-                    <Field id="contact-phone" label={<>Phone (optional)<span className="sr-only">, US number</span></>} error={errors.phone}>
-                      <div className="contact-line">
-                        <span aria-hidden="true" className="contact-prefix">+1</span>
-                        <input id="contact-phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="(555) 555-5555"
-                          value={fields.phone} onChange={(e) => set('phone', formatUsPhone(e.target.value))} aria-invalid={!!errors.phone || undefined} aria-describedby={described('phone')} className="contact-input contact-input-bare" />
-                      </div>
-                    </Field>
                     <Field id="contact-state" label="State" error={errors.state}>
                       <div className="relative">
                         <select id="contact-state" name="state" autoComplete="address-level1" value={fields.state} onChange={(e) => set('state', e.target.value)}
@@ -196,6 +201,17 @@ export function ContactClose() {
                         <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-0 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                       </div>
                     </Field>
+                    <Field id="contact-phone" label={<>Phone (optional)<span className="sr-only">, US number</span></>} error={errors.phone} hint={smsOptIn ? 'Your mobile number, for text messages.' : undefined}>
+                      <div className="contact-line">
+                        <span aria-hidden="true" className="contact-prefix">+1</span>
+                        <input id="contact-phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="(555) 555-5555"
+                          value={fields.phone} onChange={(e) => set('phone', formatUsPhone(e.target.value))} aria-invalid={!!errors.phone || undefined} aria-describedby={described('phone', smsOptIn)} className="contact-input contact-input-bare" />
+                      </div>
+                    </Field>
+                    <div className="-mt-2 sm:col-span-2">
+                      <SmsConsentBox id="contact-sms" checked={smsOptIn} describedBy={errors.phone ? 'contact-phone-error' : undefined}
+                        onChange={(checked) => { setSmsOptIn(checked); if (errors.phone) setErrors((current) => ({ ...current, phone: undefined })); }} />
+                    </div>
                   </div>
 
                   <fieldset className="contact-field mt-7" aria-describedby={described('topic')}>

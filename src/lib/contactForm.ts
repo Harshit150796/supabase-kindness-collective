@@ -1,5 +1,6 @@
 import { US_STATES, US_TERRITORIES } from '@/data/usStates';
 import { isUsPhone } from './phone';
+import { SMS_PHONE_NEEDED } from '../../supabase/functions/_shared/sms-consent.ts';
 
 /** What a message is about. The server (`_shared/contact-message.ts`) accepts exactly these values. */
 export const CONTACT_TOPICS = [
@@ -26,13 +27,15 @@ export type ContactErrors = Partial<Record<keyof ContactFields, string>>;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-export function validateContact(fields: ContactFields): ContactErrors {
+/** `smsConsent`: the optional text message box is checked, so a valid mobile number is needed. */
+export function validateContact(fields: ContactFields, { smsConsent = false }: { smsConsent?: boolean } = {}): ContactErrors {
   const errors: ContactErrors = {};
   const name = fields.name.trim();
   const message = fields.message.trim();
   if (name.length < 2) errors.name = 'Enter your name.';
   if (!EMAIL.test(fields.email.trim())) errors.email = 'Enter an email address like name@example.com.';
-  if (fields.phone.trim() && !isUsPhone(fields.phone)) errors.phone = 'Enter a 10-digit US number, or leave this blank.';
+  if (fields.phone.trim() && !isUsPhone(fields.phone)) errors.phone = smsConsent ? 'Enter a 10-digit US mobile number.' : 'Enter a 10-digit US number, or leave this blank.';
+  else if (smsConsent && !fields.phone.trim()) errors.phone = SMS_PHONE_NEEDED;
   if (!REGIONS.has(fields.state)) errors.state = 'Choose the state you live in.';
   if (!CONTACT_TOPICS.some((topic) => topic.value === fields.topic)) errors.topic = 'Choose what your message is about.';
   if (message.length < MESSAGE_MIN) errors.message = `Write at least ${MESSAGE_MIN} characters so we can help.`;

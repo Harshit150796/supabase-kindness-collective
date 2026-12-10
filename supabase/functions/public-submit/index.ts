@@ -15,6 +15,7 @@ import {
   cleanLine, cleanMessage, normalizeUsPhone, renderContactConfirmation, renderSupportEmail,
 } from '../_shared/contact-message.ts';
 import { postEmail } from '../_shared/mailer.ts';
+import { SMS_CONSENT_TEXTS, SMS_PHONE_NEEDED } from '../_shared/sms-consent.ts';
 
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
@@ -43,6 +44,9 @@ const Contact = z.object({
   state: z.string().length(2), topic: z.enum(CONTACT_TOPIC_VALUES),
   message: z.string().trim().min(MESSAGE_MIN).max(MESSAGE_MAX),
   page: z.string().max(300).optional().nullable(),
+  // The optional text message box (Dec 10, 2026) and the version of the words the person saw.
+  sms_consent: z.boolean().optional(),
+  sms_consent_version: z.string().max(40).optional().nullable(),
 });
 const Consent = z.object({
   action: z.literal('consent'),
@@ -130,6 +134,12 @@ Deno.serve(async (req) => {
     if (name.length < 2) fieldErrors.name = ['Enter your name.'];
     if (!US_REGIONS[state]) fieldErrors.state = ['Choose the US state you live in.'];
     if (phone === 'invalid') fieldErrors.phone = ['Enter a 10-digit US number, or leave it blank.'];
+    // Agreeing to texts needs a mobile number and wording we showed (every version is kept in sms-consent.ts).
+    const smsConsent = b.sms_consent === true;
+    const smsVersion = smsConsent ? (b.sms_consent_version ?? '') : null;
+    const smsText = smsVersion && Object.hasOwn(SMS_CONSENT_TEXTS, smsVersion) ? SMS_CONSENT_TEXTS[smsVersion] : undefined;
+    if (smsConsent && !phone) fieldErrors.phone = [SMS_PHONE_NEEDED];
+    if (smsConsent && !smsText) return json({ error: 'Please reload the page and send your message again.' }, 400);
     if (message.length < MESSAGE_MIN) fieldErrors.message = ['Write a little more so we can help.'];
     if (Object.keys(fieldErrors).length) return json({ error: 'Please check the form fields.', details: fieldErrors }, 400);
 
@@ -152,12 +162,22 @@ Deno.serve(async (req) => {
     const userId = who?.user?.id ?? null;
     const page = b.page && b.page.startsWith('/') ? cleanLine(b.page, 300) : null;
 
+    const smsAt = smsConsent ? new Date().toISOString() : null;
     const { data: row, error } = await admin.from('contact_messages').insert({
       name, email, phone, state, topic: b.topic, message, page, user_id: userId,
+      sms_consent: smsConsent, sms_consent_at: smsAt, sms_consent_version: smsVersion,
     }).select('id, created_at').single();
     if (error || !row) { console.error('contact insert failed', error); return json({ error: 'Your message could not be saved. Please try again, or email support@coupondonation.com.' }, 500); }
+    if (smsConsent && phone && phone !== 'invalid' && smsText) {
+      // Proof of consent: the exact words shown, when, where, the number and a scrambled network address.
+      const { error: proofError } = await admin.from('sms_consents').insert({
+        created_at: smsAt, phone, name, email, source: 'contact_form', page, consent_version: smsVersion, consent_text: smsText,
+        ip_hash: ipHash, user_agent: cleanLine(req.headers.get('user-agent'), 300) || null, user_id: userId, contact_message_id: row.id,
+      });
+      if (proofError) console.error('sms consent insert failed', proofError);
+    }
 
-    const record = { id: row.id, name, email, phone, state, topic: b.topic, message, page, createdAt: row.created_at, signedIn: !!userId };
+    const record = { id: row.id, name, email, phone, state, topic: b.topic, message, page, createdAt: row.created_at, signedIn: !!userId, smsConsent };
     const [toSupport, toSender] = await Promise.all([
       sendEmail(SUPPORT_EMAIL, email, renderSupportEmail(record)),
       sendEmail(email, SUPPORT_EMAIL, renderContactConfirmation(record)),

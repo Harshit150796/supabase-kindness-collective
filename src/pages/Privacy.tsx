@@ -1,5 +1,5 @@
 import { Bullets, DocLink, LegalPage, SupportEmail, type LegalSection } from '@/components/legal/LegalPage';
-import { COMPANY, COMPANY_FORM, PRIVACY_UPDATED } from '@/lib/legal';
+import { COMPANY, COMPANY_FORM, PRIVACY_UPDATED, SMS_MAX_PER_WEEK, SMS_NUMBER } from '@/lib/legal';
 
 const sections: LegalSection[] = [
   {
@@ -17,7 +17,7 @@ const sections: LegalSection[] = [
       <p><strong>If you have an account:</strong> your sign-in details (we store passwords only in hashed form), phone number if you add it, settings, messages, comments, updates, Gold Coins and loyalty records, and a record of which version of our Terms you accepted and when.</p>
       <p><strong>If you set up a profile:</strong> the name, username, photo, cover image, bio, causes and links you add, whether your profile is private or public, who you follow, who follows you, and anyone you block.</p>
       <p><strong>When you visit:</strong> your IP address and the approximate location it shows (used to keep out sanctioned regions and to limit abuse), device and browser details, and pages visited. With your OK on the cookie bar, we also use analytics (see section 6). Drafts of an application are saved in your own browser until you submit them.</p>
-      <p><strong>When you contact us or use the Coupon assistant:</strong> what you write to us, and your conversation with the assistant.</p>
+      <p><strong>When you contact us or use the Coupon assistant:</strong> what you write to us, and your conversation with the assistant. If you check the text message box on our contact form, we also keep a record of your consent: your mobile number, the wording you agreed to, and when you agreed.</p>
       <p><strong>From emails we send:</strong> whether an email was opened and which links were clicked, so we can tell whether impact updates arrive.</p>
     </>,
   },
@@ -48,13 +48,14 @@ const sections: LegalSection[] = [
     body: <>
       <p>We don't sell personal information. We share it only with:</p>
       <Bullets items={[
-        <><strong>Service providers</strong> that run parts of CouponDonation for us under contract: Supabase (database, sign-in and file storage), Lovable (website hosting), Square (payments), Resend (email delivery), PostHog (analytics, only after you allow it), Google (only if you use Google sign-in), the AI service that powers the Coupon assistant, and Zippopotam.us, which looks up the city for a ZIP code you type.</>,
+        <><strong>Service providers</strong> that run parts of CouponDonation for us under contract: Supabase (database, sign-in and file storage), Lovable (website hosting), Square (payments), Resend (email delivery), RingCentral (text messages, only to send them to people who agreed to receive them), PostHog (analytics, only after you allow it), Google (only if you use Google sign-in), the AI service that powers the Coupon assistant, and Zippopotam.us, which looks up the city for a ZIP code you type.</>,
         <><strong>Ad measurement</strong>: Google Ads and Meta receive a small measurement signal (that a visit or a completed gift happened, with a checkout reference but never gift amounts, messages or card details) so we can tell whether our own ads led to a gift. These tags load only after you select Okay on the cookie bar, and stay off when your browser sends a Global Privacy Control signal.</>,
         <><strong>Stores and gift card sellers</strong>, only what's needed to buy coupons. We don't send them recipients' stories.</>,
         <><strong>Donors and recipients</strong>, as described in section 3, and purchase receipts with private details covered, shared with the donors whose gift paid for them.</>,
         <><strong>Authorities</strong>, when the law requires it, or to protect people from harm or fraud.</>,
         <><strong>A buyer</strong> of CouponDonation's business, if that happens, under this policy.</>,
       ]} />
+      <p>No mobile opt-in or text message consent will be shared with third parties or affiliates. RingCentral is a service provider acting for us, not a third party: it receives your mobile number only to send you the texts you agreed to. Apart from that, all of the categories above exclude text messaging originator opt-in data and consent. See <a href="#sms" className="font-medium text-primary underline underline-offset-2">Text messages and phone numbers</a>.</p>
     </>,
   },
   {
@@ -106,7 +107,11 @@ const sections: LegalSection[] = [
   {
     id: 'sms',
     title: 'Text messages and phone numbers',
-    body: <p>We do not share your SMS consent or phone number with third parties or affiliates for marketing purposes. Your contact information is used only for the purposes outlined here.</p>,
+    body: <>
+      <p>We do not share your SMS consent or phone number with third parties or affiliates for marketing purposes. No mobile information will be shared with third parties or affiliates for marketing or promotional purposes, and we never sell or rent your phone number. Text messaging originator opt-in data and consent will not be shared with any third parties. RingCentral, the service provider that sends our text messages for us, receives your mobile number only to deliver them. Your contact information is used only for the purposes outlined here.</p>
+      <p>We send text messages only to people who agree to them by checking the optional text message box on our website's contact form. Giving us your phone number anywhere else, such as in your account, doesn't sign you up for texts. What we send, how often (up to {SMS_MAX_PER_WEEK} messages a week), the fees that may apply and how to stop are set out in our <DocLink to="/terms#sms">SMS Terms and Conditions</DocLink>.</p>
+      <p>To stop texts, reply STOP to any message or text STOP to {SMS_NUMBER}. For help, reply HELP or email <SupportEmail />. Message and data rates may apply. Message frequency may vary.</p>
+    </>,
   },
   {
     id: 'changes',

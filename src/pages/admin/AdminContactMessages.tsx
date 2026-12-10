@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNewContactCount } from '@/hooks/useNewContactCount';
-import { Archive, Check, Copy, Mail, RotateCcw, Search } from 'lucide-react';
+import { Archive, Check, Copy, Mail, MessageSquareText, RotateCcw, Search } from 'lucide-react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { PageHeader, useTeamRole } from '@/components/admin/AdminLayout';
 import { DataTable, StatusBadge, type Column } from '@/components/admin/DataTable';
@@ -10,6 +10,7 @@ import { RecordWork } from '@/components/admin/RecordWork';
 import { useAdminPaged } from '@/hooks/useAdminPaged';
 import { rpc, sb } from '@/lib/adminApi';
 import { contactTopicLabel } from '@/lib/contactForm';
+import { SMS_CONSENT_TEXTS } from '../../../supabase/functions/_shared/sms-consent.ts';
 import { usRegionName } from '@/data/usStates';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -21,12 +22,15 @@ type ContactMessage = {
   id: string; created_at: string; name: string; email: string; phone: string | null; state: string; topic: string;
   message: string; page: string | null; user_id: string | null; status: 'new' | 'read' | 'replied' | 'archived';
   handled_at: string | null; support_email_status: string; confirmation_email_status: string;
+  /** The optional text message box on the contact form (Dec 10, 2026). */
+  sms_consent?: boolean; sms_consent_at?: string | null; sms_consent_version?: string | null;
 };
-type Filter = 'new' | 'read' | 'replied' | 'archived' | 'all';
+type Filter = 'new' | 'read' | 'replied' | 'archived' | 'all' | 'texts';
 
 const FILTERS: { value: Filter; label: string }[] = [
   { value: 'all', label: 'All' }, { value: 'new', label: 'New' }, { value: 'read', label: 'Read' },
   { value: 'replied', label: 'Replied' }, { value: 'archived', label: 'Archived' },
+  { value: 'texts', label: 'Agreed to texts' },
 ];
 const WHEN = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' });
 const SHORT = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -50,7 +54,7 @@ export default function AdminContactMessages() {
   const newCount = useNewContactCount();
   const t = useAdminPaged<ContactMessage>({
     table: 'contact_messages', searchCols: ['name', 'email', 'message'], defaultSort: { key: 'created_at', dir: 'desc' },
-    filter: (b) => (filter === 'all' ? b : b.eq('status', filter)), deps: [filter],
+    filter: (b) => (filter === 'all' ? b : filter === 'texts' ? b.eq('sms_consent', true) : b.eq('status', filter)), deps: [filter],
   });
 
   const refresh = () => {
@@ -99,7 +103,7 @@ export default function AdminContactMessages() {
   };
 
   const cols: Column<ContactMessage>[] = [
-    { key: 'name', header: 'From', sortable: true, cell: (r) => <div className="min-w-0"><p className={cn('truncate', r.status === 'new' ? 'font-semibold text-foreground' : 'font-medium')}>{r.name}</p><p className="truncate text-xs text-muted-foreground">{r.email}</p></div> },
+    { key: 'name', header: 'From', sortable: true, cell: (r) => <div className="min-w-0"><p className={cn('truncate', r.status === 'new' ? 'font-semibold text-foreground' : 'font-medium')}>{r.name}</p><p className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground"><span className="truncate">{r.email}</span>{r.sms_consent && <MessageSquareText className="h-3.5 w-3.5 shrink-0 text-primary" role="img" aria-label="Agreed to text messages" />}</p></div> },
     { key: 'topic', header: 'About', sortable: true, cell: (r) => <span className="whitespace-nowrap text-sm">{contactTopicLabel(r.topic)}</span> },
     { key: 'state', header: 'State', sortable: true, cell: (r) => <span title={usRegionName(r.state)} className="text-sm">{r.state}</span> },
     { key: 'message', header: 'Message', cell: (r) => <p className="line-clamp-2 max-w-md text-sm text-muted-foreground">{r.message}</p> },
@@ -143,6 +147,16 @@ export default function AdminContactMessages() {
                 <button type="button" onClick={() => copyEmail(open.email)} className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Copy email address"><Copy className="h-3.5 w-3.5" /></button></dd>
               <dt className="text-muted-foreground">Phone</dt>
               <dd>{phoneLabel(open.phone) ? <a href={`tel:${open.phone}`} className="text-primary underline-offset-4 hover:underline">{phoneLabel(open.phone)}</a> : <span className="text-muted-foreground">Not given</span>}</dd>
+              <dt className="text-muted-foreground">Texts</dt>
+              <dd>{open.sms_consent && open.sms_consent_at
+                ? <>Agreed to text messages at this number on {WHEN.format(new Date(open.sms_consent_at))}
+                    {open.sms_consent_version && SMS_CONSENT_TEXTS[open.sms_consent_version] && (
+                      <details className="mt-1.5 text-xs text-muted-foreground">
+                        <summary className="cursor-pointer text-primary">The words they agreed to</summary>
+                        <p className="mt-1.5 leading-relaxed">{SMS_CONSENT_TEXTS[open.sms_consent_version]}</p>
+                      </details>
+                    )}</>
+                : <span className="text-muted-foreground">Did not agree. Don't text this number.</span>}</dd>
               <dt className="text-muted-foreground">State</dt><dd>{usRegionName(open.state)} ({open.state})</dd>
               <dt className="text-muted-foreground">Sent from</dt><dd className="truncate">{open.page ?? '—'}</dd>
               <dt className="text-muted-foreground">Account</dt><dd>{open.user_id ? 'Signed in' : 'Not signed in'}</dd>

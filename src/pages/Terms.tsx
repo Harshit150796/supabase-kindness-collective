@@ -1,5 +1,7 @@
 import { Bullets, DocLink, LegalPage, SupportEmail, type LegalSection } from '@/components/legal/LegalPage';
-import { COMPANY } from '@/lib/legal';
+import { COMPANY, SMS_BRAND, SMS_MAX_PER_WEEK, SMS_NUMBER, SMS_NUMBER_TEL, SMS_TYPES } from '@/lib/legal';
+
+const SmsNumber = () => <a href={`sms:${SMS_NUMBER_TEL}`} className="whitespace-nowrap font-medium text-primary underline underline-offset-2">{SMS_NUMBER}</a>;
 
 const sections: LegalSection[] = [
   {
@@ -131,6 +133,32 @@ const sections: LegalSection[] = [
     id: 'assistant',
     title: 'The Coupon assistant',
     body: <p>Coupon, the assistant on our homepage, writes answers with artificial intelligence. Answers can be wrong or out of date; these Terms and our policies are what count. Don't share passwords, card numbers or other sensitive information with it.</p>,
+  },
+  {
+    // Founder request, Dec 10, 2026: the SMS terms RingCentral's registration asks for. Keep every part.
+    id: 'sms',
+    title: 'SMS Terms and Conditions',
+    body: <>
+      <p>These SMS Terms and Conditions apply to text messages from {SMS_BRAND} ({COMPANY}). Our <DocLink to="/privacy#sms">Privacy Policy</DocLink> explains how we handle your phone number.</p>
+      <p><strong>SMS consent communication.</strong> The information (phone numbers) obtained as part of the SMS consent process will not be shared with third parties or affiliates for marketing purposes.</p>
+      <p><strong>Types of SMS communications.</strong> If you have consented to receive text messages from {SMS_BRAND}, you may receive messages related to:</p>
+      <Bullets items={SMS_TYPES.map((type) => <>{type.charAt(0).toUpperCase() + type.slice(1)}.</>)} />
+      <p>Example message: "{SMS_BRAND}: Hi Jordan, this is the {SMS_BRAND} team following up on your message about your donation. Reply to this text with any questions. Reply STOP to opt out of SMS messaging from {SMS_BRAND} at any time."</p>
+      <p><strong>Message frequency.</strong> Message frequency may vary. You will receive up to {SMS_MAX_PER_WEEK} SMS messages per week.</p>
+      <p><strong>Potential fees for SMS messaging.</strong> Standard message and data rates may apply, depending on your carrier's pricing plan. These fees may vary depending on whether the message is sent domestically or internationally. {SMS_BRAND} doesn't charge for text messages.</p>
+      <p><strong>Opt-in method.</strong> You can opt in to receive SMS messages from {SMS_BRAND} in one way only: by checking the optional text message box on the contact form on our website, coupondonation.com, and giving your mobile number. Giving us a phone number anywhere else, such as in your account, doesn't sign you up for text messages. Only give a US mobile number that is yours or that you have permission to use.</p>
+      <p><strong>Opt-out method.</strong> You can opt out of receiving SMS messages at any time. Reply STOP to any SMS message you receive from us, or text STOP to <SmsNumber />. You'll receive one message confirming that you've opted out, and we won't text you again unless you agree again. You can also ask us to stop by emailing <SupportEmail />.</p>
+      <p><strong>Help.</strong> If you have any problems with our text messages, reply with the keyword HELP to <SmsNumber />, or get help directly from us at <SupportEmail />.</p>
+      <p><strong>Additional options.</strong> If you do not wish to receive SMS messages, you can choose not to check the SMS consent box on our contact form. Agreeing to text messages is never a condition of contacting us, donating, asking for help or using any part of {SMS_BRAND}.</p>
+      <p><strong>Standard messaging disclosures.</strong></p>
+      <Bullets items={[
+        <>Message and data rates may apply.</>,
+        <>You can opt out at any time by texting "STOP".</>,
+        <>For assistance, text "HELP" or visit our <DocLink to="/privacy#sms">Privacy Policy</DocLink> and <a href="#sms" className="font-medium text-primary underline underline-offset-2">Terms and Conditions</a> pages.</>,
+        <>Message frequency may vary.</>,
+        <>Carriers are not liable for delayed or undelivered messages.</>,
+      ]} />
+    </>,
   },
   {
     id: 'third-parties',
