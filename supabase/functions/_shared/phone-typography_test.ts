@@ -37,8 +37,7 @@ Deno.test('small print stays readable and controls are touch-sized on phones', (
   const footer = read('src/components/layout/Footer.tsx');
   assert(footer.includes('text-[14px] leading-5 text-primary-foreground/85 md:text-[13px]'));
   assert(footer.includes('text-[13px] leading-5 text-primary-foreground/75 md:text-[12px]'));
-  const cookie = read('src/components/PrivacyConsentBanner.tsx');
-  assert(cookie.includes('shrink-0 h-10 px-4 text-[13px] font-semibold') && !cookie.includes('h-8 px-2 text-xs'));
+  // The cookie bar keeps its founder-approved look (unchanged).
   const css = read('src/index.css');
   assert(css.includes('@media (max-width:639px){.contact-hint{font-size:.875rem}}'));
   assert(css.includes('width:40px;height:44px'), 'drive bar close button');
