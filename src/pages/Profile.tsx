@@ -156,7 +156,7 @@ export default function Profile() {
       <main className="container mx-auto max-w-3xl flex-1 px-4 pb-32 pt-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="font-display text-5xl font-normal text-foreground md:text-6xl">Your profile.</h1>
+            <h1 className="font-display text-[2.5rem] font-normal text-foreground sm:text-5xl md:text-6xl">Your profile.</h1>
             <p className="mt-2 flex items-center gap-1.5 text-muted-foreground">
               {me.profile_visibility === 'public' ? 'Public: anyone can find and follow you.' : <><Lock className="h-4 w-4" aria-hidden="true" />Private: others see only your name, photo and cover.</>}
             </p>

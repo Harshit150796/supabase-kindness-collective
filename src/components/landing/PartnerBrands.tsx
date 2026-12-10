@@ -8,7 +8,7 @@ export function PartnerBrands() {
     <section className="border-y border-border py-24 md:py-32">
       <div className="container mx-auto px-4">
         <div className="max-w-3xl">
-          <LineReveal><h2 className="font-display text-5xl font-normal text-foreground md:text-6xl">Familiar places. Restricted value.</h2></LineReveal>
+          <LineReveal><h2 className="font-display text-[2.5rem] sm:text-5xl font-normal text-foreground md:text-6xl">Familiar places. Restricted value.</h2></LineReveal>
           <Reveal delay={0.08}><p className="mt-5 text-lg leading-relaxed text-muted-foreground">Donors can choose retailers available in the donation flow. No contribution totals are attributed to a brand without completed donation records.</p></Reveal>
         </div>
         <div className="mt-14 grid grid-cols-2 border-y border-border md:grid-cols-4">

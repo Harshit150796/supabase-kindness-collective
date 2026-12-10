@@ -70,6 +70,11 @@
 - public-submit stores each consent twice: on the contact message (sms_consent, sms_consent_at, sms_consent_version) and in sms_consents (the exact words, number, page, hashed network address, browser; service role inserts, nobody updates, the team reads). Admin > Contact messages has an "Agreed to texts" filter and shows the consent and its words. Only text numbers that agreed there; a phone given anywhere else (sign-up, Settings, applying) is not consent.
 - Keep every part of the Terms' "SMS Terms and Conditions" section and the Privacy Policy's no-sharing sentences ("No mobile opt-in or text message consent will be shared with third parties or affiliates." and the rest); sms-consent_test.ts checks them. Legal pages jump to #section on load (LegalPage).
 
+## Phone typography (founder request, Dec 10, 2026: match GoFundMe-level readability on phones)
+- Measured on iPhone-size screens against GoFundMe, GiveSendGo, Givebutter and JustGiving: body 16px/1.5, secondary text 14px, page titles 24-48px, buttons 16px text and 48-56px tall, inputs 16px.
+- Below 640px (`sm`) our serif page titles are 2.75rem (44px), section headings 2.5rem (40px), the fundraiser title 2rem (32px); the first section starts about 40px under the header (pt-10), not 96-112px, so the headline and the first content share the first screen. Lead paragraphs are 18px on phones (text-lg md:text-xl). Desktop and tablet sizes are unchanged (the larger sizes stay on `sm:`/`md:`).
+- Text people read stays 14px or more on phones (footer 14px, its fine print 13px, cookie bar 13px, contact hints 14px); inputs are 16px (no iOS zoom); tap targets at least 40-44px. The homepage hero keeps its founder-fixed small sizes (components/landing/AGENTS.md).
+
 ## Apply as Recipient
 - Four steps (ApplyLayout): Who & what, Your story, Goal & place, Review, with the deep-green "Your request" panel on wide screens (RequestPanel, mirroring the donor's "Your gift" ledger). Continue says what's missing beside it.
 - Recipients pick one or more needs and, per need, up to 8 stores from the donor catalogue (src/lib/helpNeeds.ts, NeedsAndStores); `category` keeps the first need, `help_categories`/`preferred_brands`/`similar_stores_ok` keep the rest. Writes retry without those columns if a database lacks them.

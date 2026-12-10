@@ -98,7 +98,7 @@ export default function FundraiserEdit() {
       <Navbar />
       <main className="flex-1 container mx-auto px-4 pb-16 pt-24 md:pt-28">
         <div className="max-w-3xl mx-auto">
-          <h1 className="font-display text-5xl font-normal text-foreground mb-10">Edit fundraiser.</h1>
+          <h1 className="font-display text-[2.5rem] sm:text-5xl font-normal text-foreground mb-10">Edit fundraiser.</h1>
           {!ready ? (
             <div className="flex justify-center py-16"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" /></div>
           ) : (

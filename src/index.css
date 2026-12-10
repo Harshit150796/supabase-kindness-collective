@@ -860,8 +860,8 @@ html[data-drive-bar]{--drive-bar-h:44px}
 @media (min-width:1100px){.drive-bar-ends,.drive-bar-link-long{display:inline}.drive-bar-link-short{display:none}}
 @media (hover:hover){.drive-bar-main:hover .drive-bar-link{text-decoration-color:#fff}}
 .drive-bar-main:focus-visible,.drive-bar-close:focus-visible{outline:2px solid #fff;outline-offset:-3px;border-radius:8px}
-.drive-bar-close{position:absolute;right:2px;top:50%;display:grid;place-items:center;width:36px;height:32px;padding:0;border:0;border-radius:8px;background:none;color:rgb(255 255 255 / .9);transform:translateY(-50%);cursor:pointer;-webkit-tap-highlight-color:transparent}
-@media (min-width:768px){.drive-bar-close{right:12px}}
+.drive-bar-close{position:absolute;right:0;top:50%;display:grid;place-items:center;width:40px;height:44px;padding:0;border:0;border-radius:8px;background:none;color:rgb(255 255 255 / .9);transform:translateY(-50%);cursor:pointer;-webkit-tap-highlight-color:transparent}
+@media (min-width:768px){.drive-bar-close{right:12px;width:36px;height:32px}}
 @media (hover:hover){.drive-bar-close:hover{color:#fff;background:rgb(255 255 255 / .14)}}
 .drive-bar-close svg{width:16px;height:16px}
 .drive-coin-turn{display:inline-flex;flex:none;perspective:90px}
@@ -930,6 +930,7 @@ html[data-drive-bar]{--drive-bar-h:44px}
 .contact-radio[aria-invalid="true"]:not(:checked){border-color:hsl(var(--contact-error))}
 .contact-error{margin-top:.5rem;font-size:.875rem;line-height:1.25rem;font-weight:500;color:hsl(var(--contact-error))}
 .contact-hint{margin-top:.5rem;font-size:.8125rem;line-height:1.25rem;color:hsl(var(--muted-foreground))}
+@media (max-width:639px){.contact-hint{font-size:.875rem}}
 .contact-note{max-width:34rem;font-size:.9375rem;line-height:1.5;color:hsl(var(--foreground))}
 .contact-trap{position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden}
 .contact-again{min-height:2.75rem;padding:0;border:0;background:none;font-size:1rem;font-weight:600;color:hsl(var(--primary));text-decoration:underline;text-underline-offset:4px;cursor:pointer}

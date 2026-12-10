@@ -46,8 +46,8 @@ export default function Partners() {
       <SEO title="Partner With CouponDonation" description="Churches, nonprofits and community organizations can run coupon-locked fundraisers for the families they already serve, with each family's consent." path="/partners" />
       <Navbar />
       <main>
-        <section className="py-20 md:py-28"><div className="container mx-auto max-w-4xl px-4">
-          <h1 className="font-display text-5xl leading-[1.02] md:text-7xl">Run fundraisers for the families you already serve</h1>
+        <section className="pb-14 pt-10 md:py-28"><div className="container mx-auto max-w-4xl px-4">
+          <h1 className="font-display text-[2.75rem] leading-[1.02] sm:text-5xl md:text-7xl">Run fundraisers for the families you already serve</h1>
           <p className="mt-6 max-w-2xl text-lg text-muted-foreground">Churches, nonprofits and community organizations can organize campaigns for households in their care. Each family consents to its campaign, chooses what is shared, and receives support as coupons for the stores they need.</p>
         </div></section>
         <section className="bg-primary/5 py-16"><div className="container mx-auto grid gap-10 px-4 md:grid-cols-3">

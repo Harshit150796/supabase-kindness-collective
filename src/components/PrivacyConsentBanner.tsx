@@ -75,7 +75,7 @@ export function PrivacyConsentBanner() {
     >
       {/* Compact one-line bar on mobile so it doesn't cover the hero CTA. */}
       <div className="md:hidden flex items-center gap-2 px-3 py-2">
-        <p className="text-xs text-muted-foreground flex-1 min-w-0 leading-snug">
+        <p className="text-[13px] text-muted-foreground flex-1 min-w-0 leading-snug">
           We use cookies.{' '}
           <Link to="/cookies" className="underline underline-offset-2">
             Cookie Policy
@@ -84,14 +84,14 @@ export function PrivacyConsentBanner() {
         <button
           type="button"
           onClick={essentialOnly}
-          className="shrink-0 h-8 px-2 text-xs font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground"
+          className="shrink-0 h-10 px-2 text-[13px] font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground"
         >
           Essential only
         </button>
         <Button
           onClick={accept}
           size="sm"
-          className="shrink-0 h-8 px-4 text-xs font-semibold"
+          className="shrink-0 h-10 px-4 text-[13px] font-semibold"
         >
           Okay
         </Button>

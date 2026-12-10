@@ -79,7 +79,7 @@ export default function PublicProfile() {
         <SEO title="Profile not found" description="This profile isn’t available." path={`/u/${username}`} noindex />
         <Navbar />
         <main className="container mx-auto flex-1 px-4 py-20">
-          <h1 className="font-display text-5xl font-normal text-foreground">This profile isn’t available.</h1>
+          <h1 className="font-display text-[2.5rem] sm:text-5xl font-normal text-foreground">This profile isn’t available.</h1>
           <p className="mt-4 max-w-xl text-lg text-muted-foreground">The username may have changed, or the profile was removed. You can look for people by name instead.</p>
           <Button asChild className="mt-6 min-h-11"><Link to="/people">Find people</Link></Button>
         </main>
@@ -106,7 +106,7 @@ export default function PublicProfile() {
           <div className="flex min-w-0 flex-col gap-4 md:flex-row md:items-end">
             <ProfileAvatar src={p.avatar_url} name={p.display_name} className="-mt-14 h-28 w-28 text-5xl ring-4 ring-background md:-mt-20 md:h-40 md:w-40 md:text-6xl" />
             <div className="min-w-0 md:pb-2">
-              <h1 className="break-words font-display text-5xl font-normal leading-none text-foreground md:text-6xl">{displayName(p.display_name)}</h1>
+              <h1 className="break-words font-display text-[2.5rem] font-normal leading-none text-foreground sm:text-5xl md:text-6xl">{displayName(p.display_name)}</h1>
               <p className="mt-2 text-muted-foreground">@{p.username}</p>
             </div>
           </div>

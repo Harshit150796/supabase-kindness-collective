@@ -404,7 +404,7 @@ export function WhatWeDo() {
             replaced "One coin's path". */}
         {laptop ? (
           <div className="max-w-4xl">
-            <LineReveal><h2 className="font-display text-5xl font-normal leading-[1.02] text-foreground md:text-6xl">Give what people need.</h2></LineReveal>
+            <LineReveal><h2 className="font-display text-[2.5rem] sm:text-5xl font-normal leading-[1.02] text-foreground md:text-6xl">Give what people need.</h2></LineReveal>
             <Reveal delay={0.06}>
               <div className="mt-6" data-giving-statement>
                 <p className="font-display text-[2.25rem] italic leading-tight text-verify">{GIVING_STATEMENT.lead}</p>

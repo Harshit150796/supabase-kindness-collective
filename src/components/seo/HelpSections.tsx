@@ -32,9 +32,9 @@ function ActionLink({ action, variant }: { action: PageAction; variant?: 'outlin
 /** `link` is a quieter text link after the buttons (for example, a jump to the requests below). */
 export function PageHero({ h1, lead, primary, secondary, link, children }: { h1: string; lead: string; primary: PageAction; secondary?: PageAction; link?: PageAction; children?: ReactNode }) {
   return (
-    <section className="pb-14 pt-28 md:pb-20 md:pt-36">
+    <section className="pb-12 pt-10 md:pb-20 md:pt-36">
       <div className="container mx-auto max-w-6xl px-4">
-        <h1 className="max-w-4xl font-display text-5xl font-normal leading-[1.02] text-foreground md:text-7xl">{h1}</h1>
+        <h1 className="max-w-4xl font-display text-[2.75rem] font-normal leading-[1.02] text-foreground sm:text-5xl md:text-7xl">{h1}</h1>
         <p className="mt-6 max-w-2xl text-lg leading-relaxed text-muted-foreground md:text-xl">{lead}</p>
         <div className="mt-8 flex flex-wrap gap-3">
           <ActionLink action={primary} />
@@ -156,7 +156,7 @@ export function ResourceList({ title, intro, items }: { title: string; intro: st
           {items.map((item) => (
             <li key={item.name}>
               {item.url ? (
-                <a href={item.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-lg font-semibold text-primary underline-offset-4 hover:underline">
+                <a href={item.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 text-lg font-semibold text-primary underline-offset-4 hover:underline">
                   {item.name}<ArrowUpRight className="h-4 w-4" aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span>
                 </a>
               ) : (

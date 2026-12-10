@@ -52,7 +52,7 @@ const Settings = () => {
         <div className="max-w-2xl mx-auto">
           {/* Header */}
           <div className="mb-8">
-            <h1 className="font-display text-5xl font-normal text-foreground">Your settings.</h1>
+            <h1 className="font-display text-[2.5rem] sm:text-5xl font-normal text-foreground">Your settings.</h1>
             <p className="text-muted-foreground mt-1">
               Manage your account preferences
             </p>

@@ -146,11 +146,11 @@ const PublicFundraiser = () => {
       />
       <Navbar />
 
-      <main className="container mx-auto px-4 pt-24 md:pt-28">
+      <main className="container mx-auto px-4 pt-3 md:pt-28">
         <Link to="/stories" className="inline-flex min-h-11 items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ChevronLeft className="h-4 w-4" />All fundraisers</Link>
-        <Reveal><h1 className="mt-4 max-w-4xl font-display text-4xl font-normal leading-[1.05] text-ink md:text-6xl dark:text-foreground">{fundraiser.title}</h1>{place && <p className="mt-3 flex items-center gap-1.5 text-[15px] text-muted-foreground"><MapPin className="h-4 w-4" aria-hidden="true" />{place}</p>}{fundraiser.is_example && <p className="mt-3 text-sm text-muted-foreground"></p>}</Reveal>
+        <Reveal><h1 className="mt-2 max-w-4xl font-display text-[2rem] font-normal leading-[1.08] text-ink sm:mt-4 sm:text-4xl sm:leading-[1.05] md:text-6xl dark:text-foreground">{fundraiser.title}</h1>{place && <p className="mt-3 flex items-center gap-1.5 text-[15px] text-muted-foreground"><MapPin className="h-4 w-4" aria-hidden="true" />{place}</p>}{fundraiser.is_example && <p className="mt-3 text-sm text-muted-foreground"></p>}</Reveal>
 
-        <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-14">
+        <div className="mt-6 grid gap-10 sm:mt-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-14">
           <div className="min-w-0 space-y-12">
             <div className="overflow-hidden rounded-[1.5rem]">
               <FundraiserGallery images={images} isOwner={isOwner} onAddPhotos={() => setImgModal(true)} fundraiserTitle={fundraiser.title} coverPhotoUrl={fundraiser.cover_photo_url} category={fundraiser.category} />
@@ -197,7 +197,7 @@ const PublicFundraiser = () => {
                 ) : live.retailers.length > 0 && (
                   <div className="mt-4 flex flex-wrap gap-2">{live.retailers.map((r) => <span key={r} className="rounded-full bg-background px-3 py-1 text-sm text-foreground">{r}</span>)}</div>
                 )}
-                <p className="mt-4 text-xs text-muted-foreground">Totals only. Individual purchases are never shown publicly.</p>
+                <p className="mt-4 text-sm text-muted-foreground sm:text-xs">Totals only. Individual purchases are never shown publicly.</p>
               </section>
             )}
 

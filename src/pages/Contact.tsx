@@ -36,10 +36,10 @@ export default function Contact() {
       />
       <Navbar />
       <main>
-        <section className="pb-16 pt-28 md:pb-24 md:pt-36">
+        <section className="pb-14 pt-10 md:pb-24 md:pt-36">
           <div className="container mx-auto max-w-5xl px-4">
             <LineReveal>
-              <h1 className="font-display text-5xl font-normal leading-[1.02] text-foreground md:text-7xl">Talk to a person.</h1>
+              <h1 className="font-display text-[2.75rem] font-normal leading-[1.02] text-foreground sm:text-5xl md:text-7xl">Talk to a person.</h1>
             </LineReveal>
             <Reveal delay={0.08}>
               <p className="mt-6 max-w-2xl text-lg leading-relaxed text-muted-foreground md:text-xl">

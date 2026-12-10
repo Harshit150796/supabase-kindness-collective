@@ -41,7 +41,7 @@ export function Footer({ contact = true }: { contact?: boolean } = {}) {
         </div>
         <div className="col-span-2 min-w-0 md:col-span-3 lg:col-span-2">
           <SectionLabel className="mb-2 md:mb-4 text-primary-foreground/65">Contact</SectionLabel>
-          <ul className="grid grid-cols-1 gap-x-6 sm:grid-cols-2 md:grid-cols-1 md:space-y-2 text-[13px] leading-5 text-primary-foreground/85">
+          <ul className="grid grid-cols-1 gap-x-6 sm:grid-cols-2 md:grid-cols-1 md:space-y-2 text-[14px] leading-5 text-primary-foreground/85 md:text-[13px]">
             <li className="flex items-center gap-2"><Mail className="h-4 w-4 shrink-0" /><a href="mailto:support@coupondonation.com" className="min-h-11 inline-flex items-center min-w-0 break-words hover:text-primary-foreground">support@<wbr />coupondonation.com</a></li>
             <li className="flex flex-wrap items-center gap-x-2"><span className="text-primary-foreground/65">Partnerships</span><a href="mailto:connect@coupondonation.com" className="min-h-11 inline-flex items-center break-words hover:text-primary-foreground">connect@<wbr />coupondonation.com</a></li>
             <li className="flex flex-wrap items-center gap-x-2"><Phone className="h-4 w-4 shrink-0" aria-hidden="true" /><a href={`tel:${LEGAL_PHONE_TEL}`} className="inline-flex min-h-11 items-center whitespace-nowrap hover:text-primary-foreground">{LEGAL_PHONE}</a><span className="text-primary-foreground/65">Call or text</span></li>
@@ -50,7 +50,7 @@ export function Footer({ contact = true }: { contact?: boolean } = {}) {
           </ul>
         </div>
       </Reveal>
-      <Reveal className="mt-6 md:mt-12 flex flex-col justify-between gap-2 md:gap-5 border-t border-primary-foreground/20 pt-4 md:pt-6 text-[13px] leading-5 text-primary-foreground/70 md:flex-row">
+      <Reveal className="mt-6 md:mt-12 flex flex-col justify-between gap-2 md:gap-5 border-t border-primary-foreground/20 pt-4 md:pt-6 text-[14px] leading-5 text-primary-foreground/70 md:flex-row md:text-[13px]">
         <p className="shrink-0">© {new Date().getFullYear()} CouponDonation Inc. All rights reserved.</p>
         <nav aria-label="Legal" className="flex flex-wrap gap-x-6 md:justify-end">
           <Link to="/terms" className={linkClass}>Terms of use</Link>
@@ -65,7 +65,7 @@ export function Footer({ contact = true }: { contact?: boolean } = {}) {
           <MotionPauseButton variant="link" className="py-2.5 transition-colors" />
         </nav>
       </Reveal>
-      <p className="mt-4 max-w-3xl text-[12px] leading-5 text-primary-foreground/75">
+      <p className="mt-4 max-w-3xl text-[13px] leading-5 text-primary-foreground/75 md:text-[12px]">
         Store names and logos shown on CouponDonation are trademarks of their owners. Those stores are not affiliated with, and do not sponsor or endorse, CouponDonation. Gifts are not tax-deductible.
       </p>
     </div>

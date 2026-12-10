@@ -35,9 +35,9 @@ export function LegalPage({ title, path, description, intro, sections, updated =
     <div className="min-h-dvh bg-background">
       <SEO title={title} description={description} path={path} jsonLd={breadcrumbJsonLd([{ name: 'Home', path: '/' }, { name: title, path }])} />
       <Navbar />
-      <main className="container mx-auto px-4 pb-20 pt-28 md:pt-32">
+      <main className="container mx-auto px-4 pb-20 pt-10 md:pt-32">
         <article className="mx-auto max-w-3xl">
-          <h1 className="font-display text-5xl font-normal leading-[1.05] text-foreground md:text-6xl">{title}</h1>
+          <h1 className="font-display text-[2.75rem] font-normal leading-[1.05] text-foreground sm:text-5xl md:text-6xl">{title}</h1>
           <p className="mt-4 text-sm text-muted-foreground">Last updated {updated}</p>
           <div className="mt-8 space-y-4 text-[17px] leading-[1.7] text-foreground/90">{intro}</div>
 
@@ -46,7 +46,7 @@ export function LegalPage({ title, path, description, intro, sections, updated =
             <ol className="mt-3 grid gap-x-6 gap-y-1.5 text-[15px] sm:grid-cols-2">
               {sections.map((section, i) => (
                 <li key={section.id}>
-                  <a href={`#${section.id}`} className="inline-flex min-h-9 items-center text-primary underline-offset-2 hover:underline">
+                  <a href={`#${section.id}`} className="inline-flex min-h-11 items-center text-primary underline-offset-2 hover:underline md:min-h-9">
                     {i + 1}. {section.title}
                   </a>
                 </li>

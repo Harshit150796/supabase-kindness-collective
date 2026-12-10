@@ -14,7 +14,7 @@ export function MoreFundraisers({ excludeId }: { excludeId: string }) {
     <section className="bg-ink py-20 text-ink-foreground md:py-28">
       <div className="container mx-auto px-4">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <h2 className="font-display text-5xl font-normal md:text-6xl">More people to support</h2>
+          <h2 className="font-display text-[2.5rem] sm:text-5xl font-normal md:text-6xl">More people to support</h2>
           {countries.length > 1 && (
             <select value={country} onChange={(e) => setCountry(e.target.value)} className="rounded-full bg-ink-foreground/10 px-4 py-2 text-sm text-ink-foreground" aria-label="Filter by location">
               <option value="all" className="text-foreground">All locations</option>

@@ -128,7 +128,7 @@ export function TestimonialsSection() {
   return (
     <section data-voices className="voices min-h-[var(--lazy-reserved-height,0px)] overflow-hidden bg-secondary/45 py-14 lg:py-24">
       <div className="container mx-auto grid gap-5 px-4 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,28rem)] lg:items-center lg:gap-12">
-        <LineReveal><h2 className="font-display text-5xl font-normal leading-none text-foreground md:text-6xl">In their own words.</h2></LineReveal>
+        <LineReveal><h2 className="font-display text-[2.5rem] sm:text-5xl font-normal leading-none text-foreground md:text-6xl">In their own words.</h2></LineReveal>
         <Reveal delay={0.08} className="max-w-md lg:justify-self-end">
           <p className="text-base leading-relaxed text-muted-foreground md:text-lg">Published accounts from people who have used or supported CouponDonation. Choose a line to read it in full.</p>
         </Reveal>

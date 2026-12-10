@@ -20,7 +20,7 @@ export default function TeamAccept() {
     <div className="min-h-dvh bg-background">
       <Navbar />
       <main className="container mx-auto max-w-xl px-4 pt-32 text-center">
-        <h1 className="font-display text-5xl font-normal">{state.ok ? 'You’re on the team' : state.error ? 'Invitation problem' : 'Joining…'}</h1>
+        <h1 className="font-display text-[2.5rem] sm:text-5xl font-normal">{state.ok ? 'You’re on the team' : state.error ? 'Invitation problem' : 'Joining…'}</h1>
         <p className="mt-4 text-muted-foreground">{state.ok ? 'You can now reply to messages, post updates and moderate comments.' : state.error ?? ''}</p>
         {state.ok && state.fid && <Button asChild className="mt-8"><Link to={`/fundraiser/${state.fid}`}>Open fundraiser tools</Link></Button>}
       </main>

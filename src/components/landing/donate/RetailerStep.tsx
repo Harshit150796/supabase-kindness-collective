@@ -87,7 +87,7 @@ export function RetailerStep({ chosen, onToggle, onBrowse, request }: { chosen: 
         <button
           type="button"
           onClick={onBrowse}
-          className="inline-flex items-center gap-2 rounded-md py-1 text-sm font-medium text-primary outline-none hover:text-primary/80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="inline-flex min-h-11 items-center gap-2 rounded-md py-1 text-sm font-medium text-primary outline-none sm:min-h-0 hover:text-primary/80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           <Search className="h-4 w-4" aria-hidden="true" />
           Browse all {brandList.length} retailers

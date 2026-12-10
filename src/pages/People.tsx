@@ -88,7 +88,7 @@ export default function People() {
       <SEO title="Find people" description="Find people who give and raise on CouponDonation, and follow what they support." path="/people" noindex />
       <Navbar />
       <main className="container mx-auto max-w-4xl flex-1 px-4 pb-20 pt-8">
-        <h1 className="font-display text-5xl font-normal text-foreground md:text-7xl">Find people.</h1>
+        <h1 className="font-display text-[2.75rem] font-normal text-foreground sm:text-5xl md:text-7xl">Find people.</h1>
         <p className="mt-3 max-w-2xl text-lg text-muted-foreground">Follow people who give and raise on CouponDonation to see the fundraisers they start and support.</p>
 
         <div className="relative mt-8">

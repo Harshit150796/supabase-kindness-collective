@@ -174,7 +174,7 @@ const MyImpact = () => {
           {/* Header */}
           <div className="mb-8 flex items-center justify-between">
             <div>
-              <h1 className="font-display text-5xl font-normal text-foreground">Your impact.</h1>
+              <h1 className="font-display text-[2.5rem] sm:text-5xl font-normal text-foreground">Your impact.</h1>
               <p className="text-muted-foreground mt-1">
                 See the difference your donations are making
               </p>

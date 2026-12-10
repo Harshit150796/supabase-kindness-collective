@@ -136,11 +136,11 @@ export default function About() {
       <Navbar />
 
       <main className="overflow-x-hidden font-about-sans">
-        <section className="px-5 pb-20 pt-16 md:px-8 md:pb-28 md:pt-24 lg:pt-32">
+        <section className="px-5 pb-20 pt-10 md:px-8 md:pb-28 md:pt-24 lg:pt-32">
           <div className="mx-auto max-w-7xl">
             <div className="grid gap-12 lg:grid-cols-12 lg:items-center lg:gap-10">
               <Reveal className="lg:col-span-7">
-                <h1 className="font-about-serif text-5xl font-bold leading-[1.02] text-foreground md:text-7xl lg:text-[6.4rem]">
+                <h1 className="font-about-serif text-[2.75rem] font-bold leading-[1.02] sm:text-5xl text-foreground md:text-7xl lg:text-[6.4rem]">
                   Giving should never be a <span className="italic text-verify">black box.</span>
                 </h1>
                 <p className="mt-8 max-w-3xl text-lg leading-relaxed text-muted-foreground md:text-2xl">
