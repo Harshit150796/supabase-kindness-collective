@@ -1,4 +1,5 @@
-import { Suspense, useLayoutEffect, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Suspense, startTransition, useLayoutEffect, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { backgroundLoading, loadPhotosSoon, mountedInBackground, queueBackgroundMount } from '@/lib/backgroundMount';
 
 interface Props {
   children: ReactNode;
@@ -18,9 +19,9 @@ interface Props {
 }
 
 /**
- * Renders children only after the placeholder enters (or nears) the viewport.
- * Used to defer below-the-fold landing sections so their JS chunks aren't
- * fetched or hydrated until the user scrolls toward them.
+ * Renders children when the placeholder nears the viewport, or earlier: after the homepage opening
+ * (or once any other page has loaded), waiting sections mount one by one in idle time, so the whole
+ * page is ready before anyone scrolls (src/lib/backgroundMount.ts; founder request, Dec 11, 2026).
  */
 export function LazyOnView({
   children,
@@ -33,6 +34,23 @@ export function LazyOnView({
   const ref = useRef<HTMLDivElement>(null);
   const [show, setShow] = useState(false);
   const [mounted, setMounted] = useState(false);
+
+  // Mount in the background after the opening; a transition, so the tree keeps its frames.
+  useEffect(() => {
+    if (show) return;
+    const el = ref.current;
+    if (!el) return;
+    return queueBackgroundMount(el, () => startTransition(() => setShow(true)));
+  }, [show]);
+
+  // Once mounted, the next section may start, and this one's photos load now rather than on approach.
+  useEffect(() => {
+    if (!mounted) return;
+    const el = ref.current;
+    if (!el) return;
+    mountedInBackground(el);
+    return backgroundLoading() ? loadPhotosSoon(el) : undefined;
+  }, [mounted]);
 
   useEffect(() => {
     if (show) return;
@@ -65,7 +83,6 @@ export function LazyOnView({
   // Keep the (conservative) reservation even after mount: content that is still
   // fetching its own data must never collapse the page under the reader.
   style.minHeight = intrinsic;
-  void mounted;
   if (contentVisibilityAuto) {
     style.contentVisibility = 'auto';
     style.containIntrinsicSize = `auto ${intrinsic}`;

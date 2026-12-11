@@ -72,7 +72,7 @@ Deno.test('tree startup restores 18-slot layout and preloads replacement logos o
   assert(scene.includes('Math.min(18, COUPON_FRUITS.length)'));
   assert(scene.includes("'doordash', 'walgreens', 'taco-bell', 'whole-foods', 'costco', 'lyft',"));
   assert(!tree.includes('getFrontBranchTips'));
-  assert(tree.includes("useGLTF.preload(MODEL_URL, DRACO_PATH)"));
+  assert(tree.includes("useGLTF.preload(MODEL_URL, false, true, withDraco)"));
   assert(!tree.includes('gstatic'));
   assert(scene.includes('const openingLogoPreload = preloadCouponLogos(OPENING_FRUITS, { paintAhead: true })'));
   assert(!scene.includes('rearReady'));
@@ -197,14 +197,17 @@ Deno.test('the live tree has two skies, chosen once per load (night 70%, day 30%
   assert(sky.includes('const initial = PALETTES[timeOfDay];'));
   assert(scene.includes('const initialTime = useRef<TimeOfDay>(timeOfDay).current;'));
 });
-Deno.test('Draco runtime uses only the self-hosted decoder', async () => {
+Deno.test('Draco runtime uses only the self-hosted decoder, from hashed build files', async () => {
   const tree = await Deno.readTextFile('src/components/landing/tree3d/Tree.tsx');
-  assert(tree.includes("const DRACO_PATH = '/draco/'"));
-  assert(tree.includes('useGLTF(MODEL_URL, DRACO_PATH)'));
-  assert(tree.includes('useGLTF.preload(MODEL_URL, DRACO_PATH)'));
-  assert(!tree.includes('gstatic.com'));
+  // Hashed files under /assets/ are cached for a year (Dec 11, 2026; they were /models/ and /draco/).
+  assert(tree.includes("import MODEL_URL from '@/assets/models/tree.glb?url';"));
+  assert(tree.includes('useGLTF(MODEL_URL, false, true, withDraco)'));
+  assert(tree.includes('useGLTF.preload(MODEL_URL, false, true, withDraco)'));
+  assert(tree.includes('dracoManager.setURLModifier((url) => DRACO_FILES[url] ?? url);'));
+  assert(!tree.includes('gstatic.com') && !tree.includes("'/draco/'") && !tree.includes("'/models/"));
   for (const name of ['draco_decoder.js', 'draco_decoder.wasm', 'draco_wasm_wrapper.js']) {
-    assert((await Deno.stat(`public/draco/${name}`)).size > 0);
+    assert(tree.includes(`@/assets/draco/${name}?url`));
+    assert((await Deno.stat(`src/assets/draco/${name}`)).size > 0);
   }
 });
 

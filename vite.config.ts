@@ -37,7 +37,17 @@ function openingPreloads(): Plugin {
         const tree = urls("/src/components/landing/Tree3DScene.tsx").filter((file) => !page.includes(file));
         // Fundraiser pages (/f/<slug>): their code and first request start with the app (index.html fast start).
         const fundraiser = urls("/src/pages/PublicFundraiser.tsx");
+        // The tree's model and Draco decoder are hashed files under /assets/ (cached for a year); the
+        // opening preloads them by their built names, in the order Tree.tsx asks for them.
+        const assets = Object.values(bundle).filter((a): a is Rollup.OutputAsset => a.type === "asset");
+        const builtName = (name: string) => {
+          const asset = assets.find((a) => (a.names ?? [a.name]).includes(name));
+          if (!asset) throw new Error(`cd-opening-preloads: ${name} is missing from the build`);
+          return "/" + asset.fileName;
+        };
+        const treeFiles = ["tree.glb", "draco_wasm_wrapper.js", "draco_decoder.wasm"].map(builtName);
         return html
+          .replace('"__CD_TREE_FILES__"', JSON.stringify(treeFiles))
           .replace('"__CD_PAGE_CHUNKS__"', JSON.stringify(page))
           .replace('"__CD_TREE_CHUNKS__"', JSON.stringify(tree))
           .replace('"__CD_FUNDRAISER_CHUNKS__"', JSON.stringify(fundraiser))

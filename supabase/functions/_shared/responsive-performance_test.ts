@@ -44,7 +44,7 @@ Deno.test('fundraiser list loads card numbers in one batched request', async () 
 });
 
 Deno.test('tree model stays under its compressed budget', async () => {
-  const { size } = await Deno.stat('public/models/tree.glb');
+  const { size } = await Deno.stat('src/assets/models/tree.glb');
   assert(size < 1_200_000, `tree.glb is ${size} bytes`);
 });
 
@@ -108,7 +108,7 @@ Deno.test('the hero kicker stays readable on the night sky', async () => {
 });
 
 Deno.test('tree.glb ships without the hidden red apples', async () => {
-  const bytes = await Deno.readFile('public/models/tree.glb');
+  const bytes = await Deno.readFile('src/assets/models/tree.glb');
   assert(!new TextDecoder().decode(bytes.subarray(0, 20000)).includes('Material.004'));
 });
 

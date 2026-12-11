@@ -4,10 +4,26 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useInteraction } from './InteractionContext';
 import { useMotionPreference } from '@/hooks/useMotionPreference';
+import { DRACOLoader, type GLTFLoader } from 'three-stdlib';
+import MODEL_URL from '@/assets/models/tree.glb?url';
+import DRACO_WRAPPER_URL from '@/assets/draco/draco_wasm_wrapper.js?url';
+import DRACO_WASM_URL from '@/assets/draco/draco_decoder.wasm?url';
+import DRACO_JS_URL from '@/assets/draco/draco_decoder.js?url';
 
-const MODEL_URL = '/models/tree.glb';
-const DRACO_PATH = '/draco/';
-useGLTF.preload(MODEL_URL, DRACO_PATH);
+// The model and its self-hosted Draco decoder are hashed build files under /assets/, so browsers keep
+// them for a year and repeat visits fetch nothing (Dec 11, 2026; they were /models/ and /draco/, which
+// were checked with the server on every visit). The opening preloads the same three URLs (index.html,
+// filled in by vite.config.ts).
+const DRACO_FILES: Record<string, string> = {
+  'draco_wasm_wrapper.js': DRACO_WRAPPER_URL,
+  'draco_decoder.wasm': DRACO_WASM_URL,
+  'draco_decoder.js': DRACO_JS_URL,
+};
+const dracoManager = new THREE.LoadingManager();
+dracoManager.setURLModifier((url) => DRACO_FILES[url] ?? url);
+const draco = new DRACOLoader(dracoManager);
+const withDraco = (loader: GLTFLoader) => { loader.setDRACOLoader(draco); };
+useGLTF.preload(MODEL_URL, false, true, withDraco);
 
 export interface BranchTip {
   tip: THREE.Vector3;
@@ -129,7 +145,7 @@ export function isRearBranchSlot(slot: number): boolean {
 }
 
 export function Tree(_props: { lowPower?: boolean }) {
-  const { scene } = useGLTF(MODEL_URL, DRACO_PATH) as unknown as { scene: THREE.Group };
+  const { scene } = useGLTF(MODEL_URL, false, true, withDraco) as unknown as { scene: THREE.Group };
   const gl = useThree((s) => s.gl);
   const rootRef = useRef<THREE.Group>(null);
   const uTime = useRef({ value: 0 });
