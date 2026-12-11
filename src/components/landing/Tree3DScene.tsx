@@ -187,6 +187,43 @@ function ShaderWarmup({ onDone }: { onDone: () => void }) {
   return null;
 }
 
+/**
+ * Phones and tablets (founder request, Dec 11, 2026): a finger turns the tree only left and right, and
+ * an up or down swipe over the tree scrolls the page. OrbitControls sets touch-action:none on the
+ * element it listens on (R3F's canvas wrapper), which stopped the page scrolling over the tree; pan-y
+ * gives vertical swipes back to the browser, which scrolls and cancels the drag (pointercancel ends it).
+ * While a finger is down the tilt is held where it is, so a sideways swipe never tips the tree. Mouse
+ * dragging on laptops keeps its full range.
+ */
+function TouchTurnsOnly({ controlsRef }: { controlsRef: React.RefObject<OrbitControlsImpl> }) {
+  const connected = useThree((state) => state.events.connected as HTMLElement | undefined);
+  const gl = useThree((state) => state.gl);
+  useEffect(() => {
+    // Same element OrbitControls connects to; its own effect runs first (it renders before this).
+    const el = connected || gl.domElement;
+    el.style.touchAction = 'pan-y';
+    let range: { min: number; max: number } | null = null;
+    let held: OrbitControlsImpl | null = null;
+    const onDown = (e: PointerEvent) => {
+      const c = controlsRef.current;
+      if (!c) return;
+      held = c;
+      if (!range) range = { min: c.minPolarAngle, max: c.maxPolarAngle };
+      if (e.pointerType === 'mouse') { c.minPolarAngle = range.min; c.maxPolarAngle = range.max; return; }
+      const polar = c.getPolarAngle();
+      c.minPolarAngle = polar;
+      c.maxPolarAngle = polar;
+    };
+    // Capture runs before OrbitControls' own pointerdown on the same element.
+    el.addEventListener('pointerdown', onDown, { capture: true });
+    return () => {
+      el.removeEventListener('pointerdown', onDown, { capture: true });
+      if (held && range) { held.minPolarAngle = range.min; held.maxPolarAngle = range.max; }
+    };
+  }, [connected, gl, controlsRef]);
+  return null;
+}
+
 
 function CameraRig({
   controlsRef,
@@ -1046,6 +1083,7 @@ function Tree3DInner({ controlsRef, zoomProgressRef, dpr, inView, enablePost, se
           target={isMobile ? [0, 3.6, 0] : [0, 3.4, 0]}
           makeDefault
         />
+        <TouchTurnsOnly controlsRef={controlsRef} />
         <CameraRig controlsRef={controlsRef} zoomProgressRef={zoomProgressRef} isMobile={isMobile} />
         {!gentle && <WindTracker />}
         <ShadowSwitch enabled={settings.shadows} />
