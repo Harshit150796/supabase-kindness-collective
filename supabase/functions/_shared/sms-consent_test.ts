@@ -34,18 +34,23 @@ Deno.test('every stored wording is kept, and each has both policy links', () => 
   assertEquals(SMS_CONSENT_LINKS.map((link) => link.href), ['/privacy#sms', '/terms#sms']);
 });
 
-Deno.test('the box is optional, unchecked, separate, and right after the phone field', () => {
+Deno.test('the box is optional, unchecked, separate, below the phone field and beside the email box', () => {
   const form = read('src/components/layout/ContactClose.tsx');
   const box = read('src/components/layout/SmsConsentBox.tsx');
   assert(form.includes('const [smsOptIn, setSmsOptIn] = useState(false);'), 'starts unchecked');
   assert(!/\brequired[=\s{]/.test(box) && !box.includes('aria-required'), 'never required');
   assert(box.includes('type="checkbox"') && box.includes('SMS_CONSENT_TEXT'));
   assert(box.includes('target="_blank"') && box.includes('rel="noopener noreferrer"'), 'policy links keep the form');
+  // Both optional boxes sit together at the end of the form and look alike (founder request, Dec 11, 2026).
+  // The phone field stays above them: the words say "the phone number provided above".
   const phone = form.indexOf('id="contact-phone"');
+  const group = form.indexOf('<fieldset className="contact-optin">');
+  const updates = form.indexOf('id="contact-updates"');
   const sms = form.indexOf('<SmsConsentBox');
-  assert(phone > 0 && sms > phone && sms < form.indexOf('<fieldset'), 'next to the phone field');
-  assert(sms < form.indexOf('<UpdatesOptIn'), 'separate from the email updates box');
-  assert(form.indexOf('id="contact-state"') < phone, 'state sits before phone so the box follows the phone on every screen');
+  assert(phone > 0 && phone < group && group < updates && updates < sms, 'one group, below the phone field');
+  assert(sms < form.indexOf('</fieldset>', group) && form.indexOf('</fieldset>', group) < form.indexOf('className="contact-send"'), 'right before Send');
+  assert(form.includes('className="contact-check"') && box.includes('className="contact-check"'), 'the two boxes look alike');
+  assert(SMS_CONSENT_TEXT.includes('the phone number provided above'));
   assert(form.includes('validateContact(fields, { smsConsent: smsOptIn })'));
   assert(form.includes('sms_consent: smsOptIn') && form.includes('sms_consent_version: smsOptIn ? SMS_CONSENT_VERSION : null'));
   const rules = read('src/lib/contactForm.ts');

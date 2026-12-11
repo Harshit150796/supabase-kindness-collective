@@ -910,6 +910,20 @@ html[data-drive-bar]{--drive-bar-h:44px}
 .contact-radio:checked{border:5px solid hsl(var(--primary))}
 .contact-radio:focus-visible{outline:2px solid hsl(var(--ring));outline-offset:3px}
 .contact-radio[aria-invalid="true"]:not(:checked){border-color:hsl(var(--contact-error))}
+/* The form's end (founder request, Dec 11, 2026): both optional boxes in one tonal group, drawn like the
+   radios, then Send with the privacy line. */
+.contact-optin{margin:2rem 0 0;padding:1.125rem 1rem 1.25rem;border:0;border-radius:1rem;background:hsl(var(--primary-97))}
+.contact-optin-title{float:left;width:100%;margin:0 0 1rem;padding:0;font-size:.875rem;line-height:1.25rem;font-weight:500;color:hsl(var(--foreground))}
+.contact-optin-list{clear:both;display:grid;gap:1.125rem}
+.contact-check-row{display:flex;align-items:flex-start;gap:.875rem}
+.contact-check{appearance:none;-webkit-appearance:none;flex:none;width:1.25rem;height:1.25rem;margin:.0625rem 0 0;border:1.5px solid hsl(var(--foreground) / .45);border-radius:.375rem;background:hsl(var(--background)) no-repeat center / .875rem .875rem;cursor:pointer;transition:background-color .15s,border-color .15s;-webkit-tap-highlight-color:transparent}
+.contact-check:checked{border-color:hsl(var(--primary));background-color:hsl(var(--primary));background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E")}
+.contact-check:focus-visible{outline:2px solid hsl(var(--ring));outline-offset:3px}
+.contact-check-label{min-width:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.contact-check-title{display:block;font-size:1rem;line-height:1.375rem;font-weight:500;color:hsl(var(--foreground))}
+.contact-check-text{display:block;margin-top:.25rem;font-size:.875rem;line-height:1.55;color:hsl(var(--muted-foreground))}
+.contact-send{display:flex;flex-direction:column;gap:.875rem;margin-top:1.75rem}
+@media (min-width:640px){.contact-optin{padding:1.375rem 1.5rem 1.5rem}.contact-send{flex-direction:row;align-items:center;gap:1.5rem}}
 .contact-error{margin-top:.5rem;font-size:.875rem;line-height:1.25rem;font-weight:500;color:hsl(var(--contact-error))}
 .contact-hint{margin-top:.5rem;font-size:.8125rem;line-height:1.25rem;color:hsl(var(--muted-foreground))}
 @media (max-width:639px){.contact-hint{font-size:.875rem}}

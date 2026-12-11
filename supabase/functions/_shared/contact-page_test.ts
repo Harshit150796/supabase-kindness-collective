@@ -1,5 +1,6 @@
-// The office number and the /contact page (founder request, Dec 10, 2026): one number, +1 (888) 268-3674,
-// for calls and texts, shown on every page; the old +1 (315) 898-6745 is gone everywhere.
+// The office number and the /contact page (founder request, Dec 10, 2026): +1 (888) 268-3674 for calls and
+// texts, shown on every page; the old +1 (315) 898-6745 is gone everywhere. Since Dec 11, 2026 /contact also
+// shows the company's second line, +1 (315) 549-0997, and both email addresses.
 import { assert } from 'https://deno.land/std@0.224.0/assert/mod.ts';
 import { SMS_NUMBER, SMS_NUMBER_TEL } from './sms-consent.ts';
 
@@ -44,8 +45,11 @@ Deno.test('every page shows the office number, and its links dial the same numbe
 
 Deno.test('the contact page has every way to reach us and is linked from the site', () => {
   const page = read('src/pages/Contact.tsx');
+  const legal = read('src/lib/legal.ts');
+  assert(legal.includes("export const OFFICE_PHONE = '+1 (315) 549-0997';") && legal.includes("export const OFFICE_PHONE_TEL = '+13155490997';"));
   for (const part of [
     'href={`tel:${LEGAL_PHONE_TEL}`}', 'href={`sms:${LEGAL_PHONE_TEL}`}', '{LEGAL_PHONE}', 'mailto:${LEGAL_EMAIL}',
+    'href={`tel:${OFFICE_PHONE_TEL}`}', '{OFFICE_PHONE}', 'mailto:${PARTNER_EMAIL}', 'support@<wbr />coupondonation.com', 'connect@<wbr />coupondonation.com',
     "PARTNER_EMAIL = 'connect@coupondonation.com'", '<a href="#contact"', '<Footer />', 'path="/contact"',
     'reply STOP to opt out at any time or HELP for help', '<Link to="/terms#sms"',
   ]) assert(page.includes(part), part);

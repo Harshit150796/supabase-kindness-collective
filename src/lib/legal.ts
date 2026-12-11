@@ -21,6 +21,9 @@ export const MAILING_ADDRESS: string | null = null;
 /** The office number for calls and texts, shown on every page (footer, menu, /contact, legal pages). */
 export const LEGAL_PHONE = SMS_NUMBER;
 export const LEGAL_PHONE_TEL = SMS_NUMBER_TEL;
+/** The company's second line (founder request, Dec 11, 2026), shown on /contact. Texts go to LEGAL_PHONE. */
+export const OFFICE_PHONE = '+1 (315) 549-0997';
+export const OFFICE_PHONE_TEL = '+13155490997';
 export {
   SMS_BRAND, SMS_CONSENT_LINKS, SMS_CONSENT_TEXT, SMS_CONSENT_VERSION, SMS_MAX_PER_WEEK, SMS_NUMBER, SMS_NUMBER_TEL,
   SMS_PHONE_NEEDED, SMS_TYPES,

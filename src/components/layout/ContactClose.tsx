@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ChevronDown, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
-import { UpdatesOptIn, recordUpdatesConsent } from '@/components/UpdatesOptIn';
+import { UPDATES_OPT_IN_LEAD, UPDATES_OPT_IN_REST, recordUpdatesConsent } from '@/components/UpdatesOptIn';
 import { SmsConsentBox } from '@/components/layout/SmsConsentBox';
 import { LEGAL_PHONE, LEGAL_PHONE_TEL, SMS_CONSENT_VERSION } from '@/lib/legal';
 import { getUserCountry } from '@/lib/geo';
@@ -212,10 +212,6 @@ export function ContactClose() {
                           value={fields.phone} onChange={(e) => set('phone', formatUsPhone(e.target.value))} aria-invalid={!!errors.phone || undefined} aria-describedby={described('phone', smsOptIn)} className="contact-input contact-input-bare" />
                       </div>
                     </Field>
-                    <div className="-mt-2 sm:col-span-2">
-                      <SmsConsentBox id="contact-sms" checked={smsOptIn} describedBy={errors.phone ? 'contact-phone-error' : undefined}
-                        onChange={(checked) => { setSmsOptIn(checked); if (errors.phone) setErrors((current) => ({ ...current, phone: undefined })); }} />
-                    </div>
                   </div>
 
                   <fieldset className="contact-field mt-7" aria-describedby={described('topic')}>
@@ -245,14 +241,31 @@ export function ContactClose() {
                       It looks like you may be outside the United States. CouponDonation serves people in the US, so we may not be able to help with requests from elsewhere.
                     </p>
                   )}
-                  <div className="mt-6"><UpdatesOptIn id="contact-updates" checked={optIn} onChange={setOptIn} /></div>
+
+                  {/* Both optional boxes together, styled alike (founder request, Dec 11, 2026). The text box
+                      still follows the phone field, which its words call "the phone number provided above". */}
+                  <fieldset className="contact-optin">
+                    <legend className="contact-optin-title">Stay in touch <span className="font-normal text-muted-foreground">(optional)</span></legend>
+                    <div className="contact-optin-list">
+                      <div className="contact-check-row">
+                        <input id="contact-updates" type="checkbox" checked={optIn} onChange={(e) => setOptIn(e.target.checked)} className="contact-check" />
+                        <label htmlFor="contact-updates" className="contact-check-label">
+                          <span className="contact-check-title">{UPDATES_OPT_IN_LEAD.replace(/\.$/, '')}</span>
+                          <span className="contact-check-text">{UPDATES_OPT_IN_REST}</span>
+                        </label>
+                      </div>
+                      <SmsConsentBox id="contact-sms" checked={smsOptIn} describedBy={errors.phone ? 'contact-phone-error' : undefined}
+                        onChange={(checked) => { setSmsOptIn(checked); if (errors.phone) setErrors((current) => ({ ...current, phone: undefined })); }} />
+                    </div>
+                  </fieldset>
+
                   {failure && <p role="alert" className="contact-error mt-6 text-[0.95rem]">{failure}</p>}
 
-                  <div className="mt-8 flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-6">
-                    <Button type="submit" size="lg" disabled={sending} className="h-12 min-w-[11rem] px-7 text-[0.95rem] font-semibold">
+                  <div className="contact-send">
+                    <Button type="submit" size="lg" disabled={sending} className="h-12 w-full px-8 text-base font-semibold sm:w-auto sm:min-w-[12rem]">
                       {sending ? <><Loader2 className="animate-spin" aria-hidden="true" />Sending…</> : 'Send message'}
                     </Button>
-                    <p className="max-w-xs text-sm leading-snug text-muted-foreground">
+                    <p className="text-sm leading-relaxed text-muted-foreground">
                       We use these details only to reply to you. <Link to="/privacy" className="whitespace-nowrap font-medium text-foreground underline underline-offset-4 hover:text-primary">Privacy policy</Link>
                     </p>
                   </div>
