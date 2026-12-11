@@ -19,7 +19,8 @@ X=0.4
 TAGS="-colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv"
 # the ending was encoded from RGB screenshots with ffmpeg's default (BT.601) matrix: convert it to BT.709
 ENDFIX="scale=in_color_matrix=bt601:in_range=tv:out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int"
-X265P="aq-mode=3:frame-threads=2:pools=4:colorprim=bt709:transfer=bt709:colormatrix=bt709:range=limited"
+X265P="aq-mode=3:frame-threads=1:rc-lookahead=12:pools=4:colorprim=bt709:transfer=bt709:colormatrix=bt709:range=limited"
+# frame-threads=1 and a 12-frame lookahead keep an 8K encode with the ending near 8 GB (the 16 GB machine OOMed otherwise)
 hevc8k() { echo -c:v libx265 -preset medium -crf 15 -pix_fmt yuv420p10le -profile:v main10 -tag:v hvc1 -x265-params "$X265P" $TAGS; }
 has() { [[ " $STEPS " == *" $1 "* ]]; }
 
