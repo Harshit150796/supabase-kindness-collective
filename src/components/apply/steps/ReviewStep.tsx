@@ -28,7 +28,7 @@ interface ReviewStepProps {
   onEditLocation: () => void;
   confirmed: boolean;
   setConfirmed: (value: boolean) => void;
-  /** Optional phone for the team (founder request, Nov 12, 2026); saved to their account, never on the page. */
+  /** Their phone for the team, required since Dec 11, 2026 (founder request); saved to their account, never on the page. */
   phone: string;
   setPhone: (value: string) => void;
   phoneError?: string | null;
@@ -228,7 +228,7 @@ export const ReviewStep = ({
 
       <section aria-labelledby="apply-phone-heading" className="space-y-3">
         <h2 id="apply-phone-heading" className="font-display text-[1.5rem] font-normal leading-tight text-foreground sm:text-[1.75rem]">
-          Your phone number <span className="font-sans text-base text-muted-foreground">(optional)</span>
+          Your phone number
         </h2>
         <p className="max-w-[34rem] text-[15px] leading-relaxed text-muted-foreground">
           So our team can reach you quickly about your fundraiser. It's never shown on your page.
@@ -245,6 +245,7 @@ export const ReviewStep = ({
             autoComplete="tel-national"
             placeholder="(555) 123-4567"
             aria-labelledby="apply-phone-heading"
+            aria-required="true"
             aria-invalid={!!phoneError}
             aria-describedby={phoneError ? "apply-phone-error" : undefined}
             value={phone}

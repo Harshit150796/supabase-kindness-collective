@@ -35,7 +35,7 @@ import {
 } from "@/lib/draftStorage";
 import { markAgreement, recordAgreement } from "@/lib/legal";
 import { pingSearchEngines } from "@/lib/searchPing";
-import { PHONE_ERROR, phoneOk, showPhone, toStoredPhone, usPhoneDigits } from "@/lib/phone";
+import { PHONE_REQUIRED_ERROR, isUsPhone, showPhone, toStoredPhone, usPhoneDigits } from "@/lib/phone";
 import { SEO, breadcrumbJsonLd } from "@/components/SEO";
 
 
@@ -165,8 +165,9 @@ const ApplyRecipient = () => {
   const [titleSource, setTitleSource] = useState<"suggested" | "custom">("suggested");
   // The final step's required confirmation (truth, consent for photos, Terms). Never saved in drafts.
   const [confirmed, setConfirmed] = useState(false);
-  // Optional phone for the team (founder request, Nov 12, 2026). Kept on their account (profiles.phone),
-  // never on the fundraiser page and never in drafts; filled in from their account when they have one.
+  // Their phone number for the team, required since Dec 11, 2026 (founder request; optional before). Kept on
+  // their account (profiles.phone), never on the fundraiser page and never in drafts; filled in from their
+  // account when they have one.
   const [phone, setPhone] = useState("");
   const savedPhone = useRef<string | null>(null);
   useEffect(() => {
@@ -180,7 +181,7 @@ const ApplyRecipient = () => {
     });
     return () => { live = false; };
   }, [user?.id]);
-  const phoneError = phone.trim() && usPhoneDigits(phone).length >= 10 && !phoneOk(phone) ? PHONE_ERROR : null;
+  const phoneError = phone.trim() && usPhoneDigits(phone).length >= 10 && !isUsPhone(phone) ? PHONE_REQUIRED_ERROR : null;
 
   // Account state (only used for non-authenticated users)
   const [accountOpen, setAccountOpen] = useState(false);
@@ -318,7 +319,7 @@ const ApplyRecipient = () => {
         return /^\d{5}$/.test(zipCode) ? null : "Enter your 5-digit ZIP code";
       case 4:
         if (!(title || "").trim()) return "Add a title";
-        if (!phoneOk(phone)) return "Finish your phone number, or leave it blank";
+        if (!isUsPhone(phone)) return phone.trim() ? "Finish your phone number" : "Add your phone number";
         return confirmed ? null : "Tick the confirmation to submit";
       default:
         return "Not ready";
@@ -458,6 +459,19 @@ const ApplyRecipient = () => {
 
   // Helper function to create fundraiser for a user
   const createFundraiserForUser = async (userId: string) => {
+    // Their phone number goes on their account first, so the team can always reach them (required since
+    // Dec 11, 2026; never on the page). If it can't be saved, nothing is created and they can try again.
+    const storedPhone = toStoredPhone(phone);
+    if (!storedPhone) throw new Error("Add your phone number so our team can reach you.");
+    if (storedPhone !== savedPhone.current) {
+      const { error: phoneSaveError } = await supabase.from("profiles").update({ phone: storedPhone }).eq("user_id", userId);
+      if (phoneSaveError) {
+        console.error("Phone save error:", phoneSaveError);
+        throw new Error("We couldn't save your phone number. Please try again.");
+      }
+      savedPhone.current = storedPhone;
+    }
+
     // Upload any media that hasn't reached storage yet (guest flow), keeping order
     const uploadedUrls: string[] = [];
 
@@ -506,14 +520,6 @@ const ApplyRecipient = () => {
     if (fundraiserError) {
       console.error("Fundraiser creation error:", fundraiserError);
       throw fundraiserError;
-    }
-
-    // Their phone number goes on their account so the team can reach them (never on the page).
-    const storedPhone = toStoredPhone(phone);
-    if (storedPhone && storedPhone !== savedPhone.current) {
-      const { error: phoneError } = await supabase.from("profiles").update({ phone: storedPhone }).eq("user_id", userId);
-      if (phoneError) console.error("Phone save error:", phoneError);
-      else savedPhone.current = storedPhone;
     }
 
     // Keep a record that they confirmed the request and accepted the Terms when submitting.
@@ -614,7 +620,7 @@ const ApplyRecipient = () => {
         password,
         fullName,
         code,
-        phoneOk(phone) ? phone : undefined
+        isUsPhone(phone) ? phone : undefined
       );
 
 

@@ -8,8 +8,9 @@ import { SMS_NUMBER, SMS_NUMBER_TEL } from '../../supabase/functions/_shared/sms
  */
 export const LEGAL_VERSION = '2026-12-10';
 export const LEGAL_UPDATED = 'December 10, 2026';
-/** The Privacy Policy's own date when it changes without a new version (Dec 10, 2026: text messages). */
-export const PRIVACY_UPDATED = 'December 10, 2026';
+/** The Privacy Policy's own date when it changes without a new version (Dec 10, 2026: text messages;
+ * Dec 11, 2026: a phone number is now asked for when someone starts a fundraiser). */
+export const PRIVACY_UPDATED = 'December 11, 2026';
 export const COMPANY = 'CouponDonation Inc.';
 export const COMPANY_FORM = 'a Delaware corporation';
 export const LEGAL_EMAIL = 'support@coupondonation.com';

@@ -18,11 +18,14 @@ export function isUsPhone(raw: string): boolean {
 }
 
 /**
- * Account phone numbers (founder request, Nov 12, 2026): optional at sign-up, when launching a
- * fundraiser and in Settings; kept on profiles.phone as +1 and ten digits, the same form as the
- * contact form. Only the person and the CouponDonation team can read it; it is never shown publicly.
+ * Account phone numbers (founder request, Nov 12, 2026): optional at sign-up and in Settings, and
+ * required when launching a fundraiser (founder request, Dec 11, 2026); kept on profiles.phone as +1
+ * and ten digits, the same form as the contact form. Only the person and the CouponDonation team can
+ * read it; it is never shown publicly.
  */
 export const PHONE_ERROR = 'Enter a 10-digit US number, or leave this blank.';
+/** Where a number is required (launching a fundraiser). */
+export const PHONE_REQUIRED_ERROR = 'Enter a 10-digit US phone number.';
 
 /** The stored form (+13155550123), or null when blank. Throws nothing: check isUsPhone first. */
 export function toStoredPhone(raw: string | null | undefined): string | null {

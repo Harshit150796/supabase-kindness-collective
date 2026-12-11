@@ -86,7 +86,7 @@ Deno.test('the Privacy Policy never shares text message consent', () => {
     'RingCentral (text messages', '<DocLink to="/terms#sms">SMS Terms and Conditions</DocLink>', "id: 'sms'",
   ]) assert(privacy.includes(part), part);
   const legal = read('src/lib/legal.ts');
-  assert(legal.includes("PRIVACY_UPDATED = 'December 10, 2026'") && legal.includes("LEGAL_UPDATED = 'December 10, 2026'"));
+  assert(legal.includes("PRIVACY_UPDATED = 'December 11, 2026'") && legal.includes("LEGAL_UPDATED = 'December 10, 2026'"));
   // Links such as /terms#sms open at the section.
   assert(read('src/components/legal/LegalPage.tsx').includes('scrollIntoView'));
 });
