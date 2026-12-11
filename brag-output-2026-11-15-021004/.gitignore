@@ -26,3 +26,4 @@ upscale8k/__pycache__/
 # 8K and 4K masters are far over GitHub's 100 MB file limit: delivered directly, not committed
 same-planet-8k-*.mp4
 same-planet-4k-*.mp4
+upscale8k/peak-rss-*.txt

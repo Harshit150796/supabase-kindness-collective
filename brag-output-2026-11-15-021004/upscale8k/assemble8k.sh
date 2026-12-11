@@ -42,21 +42,30 @@ if [ ! -f clip-audio-60.wav ]; then
     | python3 -c "import sys,json,re; d=json.loads(re.search(r'\{[^{}]*\}', sys.stdin.read(), re.S).group(0)); print(d['input_i'], d['input_tp'], d['input_lra'], d['input_thresh'], d['target_offset'])")
   ffmpeg -y -loglevel error -i "$SRC" -vn -af "loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=$I:measured_TP=$TP:measured_LRA=$LRA:measured_thresh=$TH:offset=$OFF:linear=true,aresample=48000,apad,atrim=0:$D" -ac 2 clip-audio-60.wav
 fi
-AMIX="[2:a][3:a]acrossfade=d=$X:c1=tri:c2=tri[au]"
+AMIX="[4:a][5:a]acrossfade=d=$X:c1=tri:c2=tri[au]"
+
+# clip + ending. Built as three parts joined in order (clip | 0.4 s wipe | ending) so ffmpeg never holds ending frames
+# while it waits for the wipe: a single xfade over the whole clip queued ~200 MB 8K frames until it ran out of memory.
+#   with_ending <clip filter> <ending filter> <pix_fmt> <out> <encoder args...>
+K=$((N - 24))                            # first clip frame inside the wipe (0.4 s = 24 frames)
+with_ending() {
+  local CF=$1 EF=$2 PF=$3 O=$4; shift 4
+  local T="settb=1/60,setpts=N/60/TB"
+  ffmpeg -y -loglevel error -stats -i clip-x4.mkv -i clip-x4.mkv -threads 1 -i "$ENDV" -threads 1 -i "$ENDV" -i clip-audio-60.wav -i "$ENDA" -filter_complex \
+    "[0:v]trim=end_frame=$K,$T,$CF,format=$PF[p1];[1:v]trim=start_frame=$K,$T,$CF,format=yuv444p10le[c2];[2:v]trim=end_frame=24,$T,$ENDFIX,$EF,setsar=1,format=yuv444p10le[e2];[c2][e2]xfade=transition=wipeup:duration=$X:offset=0,format=$PF[p2];[3:v]trim=start_frame=24,$T,$ENDFIX,$EF,setsar=1,format=$PF[p3];[p1][p2][p3]concat=n=3:v=1:a=0,$T[v];$AMIX" \
+    -map "[v]" -map "[au]" "$@" -r 60 -c:a aac -b:a 320k -ar 48000 -movflags +faststart "$O"
+}
 
 # 3. clip + ending, 8K HEVC 10-bit
 if has 8k-end; then
-  ffmpeg -y -loglevel error -stats -i clip-x4.mkv -i "$ENDV" -i clip-audio-60.wav -i "$ENDA" -filter_complex \
-    "[0:v]$UP8,format=yuv444p10le,settb=1/60,setpts=N/60/TB[a];[1:v]$ENDFIX,format=yuv444p10le,settb=1/60,setpts=N/60/TB[b];[a][b]xfade=transition=wipeup:duration=$X:offset=$OFFS,format=yuv420p10le[v];$AMIX" \
-    -map "[v]" -map "[au]" $(hevc8k) -r 60 -c:a aac -b:a 320k -ar 48000 -movflags +faststart "$OUT/same-planet-8k-with-ending-9x16.mp4"
+  with_ending "$UP8" "null" yuv420p10le "$OUT/same-planet-8k-with-ending-9x16.mp4" $(hevc8k)
 fi
 
 # 4./5. clip + ending, 4K and 1080p H.264 8-bit (plays everywhere; for posting)
 h264() {  # <width> <content height> <pad top> <crf> <level> <maxrate> <out>
-  ffmpeg -y -loglevel error -stats -i clip-x4.mkv -i "$ENDV" -i clip-audio-60.wav -i "$ENDA" -filter_complex \
-    "[0:v]scale=$1:$2:flags=lanczos+accurate_rnd+full_chroma_int,pad=$1:$(($1*16/9)):0:$3:black,setsar=1,format=yuv444p10le,settb=1/60,setpts=N/60/TB[a];[1:v]$ENDFIX,scale=$1:$(($1*16/9)):flags=lanczos+accurate_rnd+full_chroma_int,format=yuv444p10le,settb=1/60,setpts=N/60/TB[b];[a][b]xfade=transition=wipeup:duration=$X:offset=$OFFS,format=yuv420p[v];$AMIX" \
-    -map "[v]" -map "[au]" -c:v libx264 -preset slow -crf "$4" -profile:v high -level "$5" -maxrate "$6" -bufsize "$6" -r 60 $TAGS \
-    -c:a aac -b:a 320k -ar 48000 -movflags +faststart "$7"
+  local S="flags=lanczos+accurate_rnd+full_chroma_int"
+  with_ending "scale=$1:$2:$S,pad=$1:$(($1*16/9)):0:$3:black,setsar=1" "scale=$1:$(($1*16/9)):$S" yuv420p "$7" \
+    -c:v libx264 -preset slow -crf "$4" -profile:v high -level "$5" -maxrate "$6" -bufsize "$6" $TAGS
 }
 if has 4k-end; then h264 2160 3568 136 16 5.2 60M "$OUT/same-planet-4k-with-ending-9x16.mp4"; fi
 if has 1080-end; then h264 1080 1784 68 18 4.2 12M "$OUT/same-planet-hd-with-ending-9x16.mp4"; fi
