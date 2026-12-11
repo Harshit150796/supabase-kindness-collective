@@ -19,7 +19,10 @@ function openingUncovered() {
 /**
  * The hero's headline and two actions (founder-chosen "two halves meet"), centred just above the
  * tree's canopy: "CouponDonation is" with a serif word that slides in (green, blue, then light), and
- * one capsule split in two, Donate now in logo green and Apply as Recipient in logo blue. Sizes are
+ * one capsule split in two, Donate now in logo green and Ask for help in logo blue (it said Apply as
+ * Recipient until Dec 11, 2026: people asking for help don't call themselves recipients, and "apply"
+ * sounded like waiting for approval when fundraisers go live at once). Buttons are 44px on phones and
+ * 48px wider (founder request, Dec 11, 2026: easier to find and tap). Sizes are
  * fixed (no scaling with the window); only the position follows the canopy, whose top comes from the
  * tree camera (canopyTopPx), so the buttons always rest right on top of the tree. The moon and sun
  * move right of them (orbX). When the scene arrives the halves slide in and meet, a heart pops into
@@ -108,7 +111,7 @@ export function HeroHeadline({ play = true }: { play?: boolean }) {
                 <path d="M12 20.5s-8-4.9-8-10.6A4.4 4.4 0 0 1 12 7.3a4.4 4.4 0 0 1 8 2.6c0 5.7-8 10.6-8 10.6z" />
               </svg>
             </span>
-            <Link to="/apply" className="hero-half hero-half-ask" onPointerEnter={prefetchApply} onTouchStart={prefetchApply} onFocus={prefetchApply}>Apply as Recipient</Link>
+            <Link to="/apply" className="hero-half hero-half-ask" onPointerEnter={prefetchApply} onTouchStart={prefetchApply} onFocus={prefetchApply}>Ask for help</Link>
           </div>
         </div>
       </div>
