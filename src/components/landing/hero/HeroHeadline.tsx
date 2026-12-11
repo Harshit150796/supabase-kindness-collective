@@ -3,8 +3,6 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { canopyTopPx, PHONE_BREAKPOINT } from "@/lib/heroBackdrop";
 import { useMotionPreference } from "@/hooks/useMotionPreference";
-import { Gift } from "lucide-react";
-import { DRIVE, DRIVE_LIVE, driveMoney, openDriveTerms, prefetchDriveTerms } from "@/lib/givingDrive";
 
 const ROTATING_WORDS = ["transparent", "trackable", "real-time"];
 const WORD_MS = 3000;
@@ -17,22 +15,20 @@ function openingUncovered() {
 }
 
 /**
- * The hero's headline and two actions (founder-chosen "two halves meet"), centred just above the
- * tree's canopy: "CouponDonation is" with a serif word that slides in (green, blue, then light), and
- * one capsule split in two, Donate now in logo green and Ask for help in logo blue (it said Apply as
- * Recipient until Dec 11, 2026: people asking for help don't call themselves recipients, and "apply"
- * sounded like waiting for approval when fundraisers go live at once). Buttons are 44px on phones and
- * 48px wider (founder request, Dec 11, 2026: easier to find and tap). Sizes are
- * fixed (no scaling with the window); only the position follows the canopy, whose top comes from the
- * tree camera (canopyTopPx), so the buttons always rest right on top of the tree. The moon and sun
- * move right of them (orbX). When the scene arrives the halves slide in and meet, a heart pops into
- * the seam, then every 9s they breathe apart and back. Nothing ever hides them. While the Holiday
- * Giving Drive runs, a white sticker ("Win $1,000*") is slapped on Donate's lower-left corner just
- * after they meet (founder request, Nov 2026); it opens the drive's prizes and terms.
+ * The hero's headline and its one action, centred just above the tree's canopy: "CouponDonation is"
+ * with a serif word that slides in (green, blue, then light), and a single logo-green "Start a
+ * fundraiser" button with a white heart (founder request, Dec 11, 2026: like GoFundMe's one "Start a
+ * GoFundMe" button, so the homepage grows fundraisers, and every fundraiser brings its own donors).
+ * It replaced the split "Donate now | Ask for help" capsule and the drive's "Win $1,000*" sticker;
+ * donors still have Donate in the header (laptops), the menu and the drive bar. Green, not blue: it
+ * stands out on both skies (blue melts into the day sky and the night's navy). 44px tall with 15px
+ * text on phones, 48px with 16px wider; sizes are fixed, only the position follows the canopy, whose
+ * top comes from the tree camera (canopyTopPx). The moon and sun move right of it (orbX). When the
+ * scene arrives it rises in, the heart pops, then beats every 9s. Nothing ever hides it.
  */
 export function HeroHeadline({ play = true }: { play?: boolean }) {
   const [idx, setIdx] = useState(0);
-  // The halves meet in view: under the opening's cover they wait for it to lift.
+  // The button rises in view: under the opening's cover it waits for it to lift.
   const [uncovered, setUncovered] = useState(openingUncovered);
 
   useEffect(() => {
@@ -53,7 +49,7 @@ export function HeroHeadline({ play = true }: { play?: boolean }) {
 
   const prev = (idx + ROTATING_WORDS.length - 1) % ROTATING_WORDS.length;
 
-  // Keep the buttons resting on the canopy: its top follows the hero's size through the camera.
+  // Keep the button resting on the canopy: its top follows the hero's size through the camera.
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -90,28 +86,12 @@ export function HeroHeadline({ play = true }: { play?: boolean }) {
             </span>
           </p>
           <div className="hero-pair">
-            <Link to="/donate" className="hero-half hero-half-give">Donate now</Link>
-            {DRIVE_LIVE && (
-              <button
-                type="button"
-                className="hero-sticker"
-                aria-haspopup="dialog"
-                aria-label={`Win ${driveMoney(DRIVE.gifts.value)}*: ${DRIVE.name}, give ${driveMoney(DRIVE.minGift)} or more for a chance to win a ${driveMoney(DRIVE.gifts.value)} gift. See the prizes and terms.`}
-                onClick={openDriveTerms}
-                onPointerEnter={prefetchDriveTerms}
-                onFocus={prefetchDriveTerms}
-                onTouchStart={prefetchDriveTerms}
-              >
-                <Gift aria-hidden="true" />
-                <span>Win {driveMoney(DRIVE.gifts.value)}<span className="hero-sticker-star">*</span></span>
-              </button>
-            )}
-            <span className="hero-seam" aria-hidden="true">
-              <svg viewBox="0 0 24 24">
+            <Link to="/apply" className="hero-start" onPointerEnter={prefetchApply} onTouchStart={prefetchApply} onFocus={prefetchApply}>
+              <svg className="hero-start-heart" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 20.5s-8-4.9-8-10.6A4.4 4.4 0 0 1 12 7.3a4.4 4.4 0 0 1 8 2.6c0 5.7-8 10.6-8 10.6z" />
               </svg>
-            </span>
-            <Link to="/apply" className="hero-half hero-half-ask" onPointerEnter={prefetchApply} onTouchStart={prefetchApply} onFocus={prefetchApply}>Ask for help</Link>
+              Start a fundraiser
+            </Link>
           </div>
         </div>
       </div>

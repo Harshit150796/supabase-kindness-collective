@@ -699,12 +699,11 @@ html[data-sky=night] .hero-kicker-word{color:hsl(123 46% 66%)}
 html[data-sky=night] .hero-stage:not([data-scene]) .hero-kicker-lead{color:hsl(var(--foreground) / .7)}
 html[data-sky=night] .hero-stage:not([data-scene]) .hero-kicker-word{color:hsl(var(--primary))}
 
-/* Hero headline and actions, founder-chosen "two halves meet": a serif word slides in after
-   "CouponDonation is", and one capsule splits into Donate now (logo green) and Ask for help
-   (logo blue; it said Apply as Recipient until Dec 11, 2026). On arrival the halves slide in and meet, a heart pops into the seam, then every 9s
-   the halves breathe apart and back while the heart beats. They are never hidden once shown. */
-:root{--tva-green:123 70% 58%;--tva-deep:123 55% 14%;--tva-glow:123 90% 70%;--hero-seam:#020413}
-html[data-sky=day]{--hero-seam:#6A9FD9}
+/* Hero headline and action: a serif word slides in after "CouponDonation is", and one logo-green
+   "Start a fundraiser" button with a white heart (founder request, Dec 11, 2026, GoFundMe-style; it
+   replaced the split "Donate now | Ask for help" capsule and the drive sticker). On arrival it rises
+   in, the heart pops, then beats every 9s. It is never hidden once shown. */
+:root{--tva-green:123 70% 58%;--tva-deep:123 55% 14%;--tva-glow:123 90% 70%}
 /* The words slide inside their own slot (clipped on the left), so the one leaving never crosses "CouponDonation is". */
 /* Placement: centred, resting on the canopy. HeroHeadline writes the canopy's top (--canopy, from the
    tree camera) so the buttons end 20px (phones) / 36px (wider) above it at every hero size; sizes are fixed, never scaled.
@@ -733,43 +732,21 @@ html[data-sky=day] .hero-kicker-word>[data-word="1"]{color:#0F3F86}
 html[data-sky=day] .hero-kicker-word>[data-word="2"]{color:#0E2648}
 html[data-sky] .hero-stage:not([data-scene]) .hero-kicker-word>[data-word]{color:inherit}
 .hero-pair{display:inline-flex;align-items:center}
-.hero-half{display:inline-flex;align-items:center;justify-content:center;height:44px;font-size:15px;font-weight:600;letter-spacing:.01em;white-space:nowrap;color:#fff;box-shadow:inset 0 1px 0 rgb(255 255 255 / .22);transition:filter .3s;-webkit-tap-highlight-color:transparent}
-.hero-half-give{padding:0 19px 0 18px;border-radius:9999px 7px 7px 9999px;background:hsl(123 46% 34%)}
-.hero-half-ask{padding:0 18px 0 19px;border-radius:7px 9999px 9999px 7px;background:hsl(212 80% 42%)}
-@media (min-width:768px){.hero-half{height:48px;font-size:16px}.hero-half-give{padding:0 24px 0 23px}.hero-half-ask{padding:0 23px 0 24px}.hero-seam svg{width:20px;height:20px}}
-@media (hover:hover){.hero-half:hover{filter:brightness(1.1)}}
-.hero-half:focus-visible{outline:2px solid #F7FAF7;outline-offset:3px}
-.hero-seam{position:relative;align-self:stretch;width:4px}
-.hero-seam svg{position:absolute;left:50%;top:50%;z-index:1;width:19px;height:19px;overflow:visible;transform:translate(-50%,-50%) scale(0)}
-.hero-seam path{fill:#F7FAF7;stroke:var(--hero-seam);stroke-width:2.4;stroke-linejoin:round;paint-order:stroke;transition:stroke 1s ease}
+.hero-start{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 22px 0 19px;border-radius:9999px;background:hsl(123 46% 34%);color:#fff;font-size:15px;font-weight:600;letter-spacing:.01em;white-space:nowrap;box-shadow:inset 0 1px 0 rgb(255 255 255 / .22);transition:filter .3s;-webkit-tap-highlight-color:transparent}
+@media (min-width:768px){.hero-start{gap:9px;height:48px;padding:0 27px 0 23px;font-size:16px}}
+@media (hover:hover){.hero-start:hover{filter:brightness(1.1)}}
+.hero-start:focus-visible{outline:2px solid #F7FAF7;outline-offset:3px}
+.hero-start-heart{flex:none;width:17px;height:17px;overflow:visible}
+@media (min-width:768px){.hero-start-heart{width:18px;height:18px}}
+.hero-start-heart path{fill:#F7FAF7}
 @keyframes hero-fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@keyframes hero-in-l{0%{opacity:0;transform:translateX(-2.5rem)}70%{opacity:1;transform:translateX(4px)}100%{opacity:1;transform:none}}
-@keyframes hero-in-r{0%{opacity:0;transform:translateX(2.5rem)}70%{opacity:1;transform:translateX(-4px)}100%{opacity:1;transform:none}}
-@keyframes hero-breathe-l{0%,84%,100%{transform:none}89%{transform:translateX(-4px)}94%{transform:translateX(1px)}}
-@keyframes hero-breathe-r{0%,84%,100%{transform:none}89%{transform:translateX(4px)}94%{transform:translateX(-1px)}}
-@keyframes hero-heart-pop{0%{transform:translate(-50%,-50%) scale(0)}60%{transform:translate(-50%,-50%) scale(1.25)}100%{transform:translate(-50%,-50%) scale(1)}}
-@keyframes hero-heart-beat{0%,86%,91%,96%,100%{transform:translate(-50%,-50%) scale(1)}88.5%,93.5%{transform:translate(-50%,-50%) scale(1.2)}}
-.hero-headline:not([data-play]) :is(.hero-kicker,.hero-half){opacity:0}
+@keyframes hero-start-in{0%{opacity:0;transform:translateY(10px) scale(.96)}100%{opacity:1;transform:none}}
+@keyframes hero-start-heart-pop{0%{transform:scale(0)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+@keyframes hero-start-heart-beat{0%,86%,91%,96%,100%{transform:scale(1)}88.5%,93.5%{transform:scale(1.2)}}
+.hero-headline:not([data-play]) :is(.hero-kicker,.hero-start){opacity:0}
 .hero-headline[data-play] .hero-kicker{animation:hero-fade .8s cubic-bezier(.16,1,.3,1) both}
-.hero-headline[data-play] .hero-half-give{animation:hero-in-l 1.1s cubic-bezier(.2,1,.3,1) .35s both,hero-breathe-l 9s ease-in-out 3.2s infinite}
-.hero-headline[data-play] .hero-half-ask{animation:hero-in-r 1.1s cubic-bezier(.2,1,.3,1) .35s both,hero-breathe-r 9s ease-in-out 3.2s infinite}
-.hero-headline[data-play] .hero-seam svg{animation:hero-heart-pop .6s cubic-bezier(.3,1.5,.5,1) 1.15s both,hero-heart-beat 9s ease-in-out 3.2s infinite}
-/* Holiday Giving Drive sticker (founder request, Nov 2026): a white sticker on Donate's lower-left
-   corner, hanging a little into the clear sky below (never up into the kicker), tilted like a sticker
-   slapped on. It lands just after the halves meet and breathes with Donate. Its tilt and landing use
-   the rotate/scale properties, so the shared breathe keyframes (transform) still move it. */
-.hero-pair{position:relative}
-.hero-sticker{position:absolute;left:-14px;top:100%;z-index:2;display:inline-flex;align-items:center;gap:4px;height:20px;margin-top:-7px;padding:0 7px 0 6px;border-radius:5px;background:#fff;color:hsl(123 46% 30%);font-size:10.5px;font-weight:700;line-height:1;letter-spacing:.01em;white-space:nowrap;box-shadow:0 1px 1px rgb(0 0 0 / .08),0 5px 14px rgb(0 0 0 / .28);rotate:5deg;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.hero-sticker::before{content:"";position:absolute;inset:-2px -6px -10px}
-.hero-sticker svg{width:11px;height:11px;stroke-width:2.5}
-.hero-sticker-star{margin-left:1px}
-@media (min-width:768px){.hero-sticker{left:-18px;height:22px;margin-top:-8px;padding:0 8px 0 7px;font-size:11.5px}.hero-sticker svg{width:12px;height:12px}}
-html[data-sky=day] .hero-sticker{box-shadow:0 1px 1px rgb(0 0 0 / .08),0 5px 12px rgb(14 38 72 / .22)}
-@media (hover:hover){.hero-sticker{transition:filter .3s}.hero-sticker:hover{filter:brightness(.96)}}
-.hero-sticker:focus-visible{outline:2px solid #F7FAF7;outline-offset:3px}
-.hero-headline:not([data-play]) .hero-sticker{opacity:0;pointer-events:none}
-.hero-headline[data-play] .hero-sticker{animation:hero-sticker-in .5s cubic-bezier(.3,1.35,.5,1) 1.5s both,hero-breathe-l 9s ease-in-out 3.2s infinite}
-@keyframes hero-sticker-in{0%{opacity:0;scale:1.8;rotate:16deg}55%{opacity:1}100%{opacity:1;scale:1;rotate:5deg}}
+.hero-headline[data-play] .hero-start{animation:hero-start-in .9s cubic-bezier(.2,1,.3,1) .35s both}
+.hero-headline[data-play] .hero-start-heart{animation:hero-start-heart-pop .6s cubic-bezier(.3,1.5,.5,1) 1s both,hero-start-heart-beat 9s ease-in-out 3.2s infinite}
 
 /* Site header, founder-chosen "two words + sky switch": full brand left; sky switch (homepage),
    Sign in or the account, and the serif words Donate and Menu right. No green accents. At the top of

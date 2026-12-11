@@ -21,12 +21,13 @@ Deno.test('the Holiday Giving Drive ends at 11:59 PM Eastern on January 15, 2027
   assert(drive.includes("excludedStates: ['New York', 'Florida']"));
 });
 
-Deno.test('the drive bar is the header\'s first row, the sticker sits on Donate, and one pop-up serves both', async () => {
+Deno.test('the drive bar is the header\'s first row and opens the one pop-up; the hero has no sticker', async () => {
   const navbar = await read('src/components/layout/Navbar.tsx');
   assert(/className=\{`site-header[^>]+>\s*<DriveBar \/>/.test(navbar), 'DriveBar must be the first row inside the header');
+  // The hero's "Win $1,000*" sticker left with Donate now when the hero became one "Start a fundraiser"
+  // button (founder request, Dec 11, 2026).
   const hero = await read('src/components/landing/hero/HeroHeadline.tsx');
-  assert(hero.includes('{DRIVE_LIVE && (') && hero.includes('className="hero-sticker"') && hero.includes('onClick={openDriveTerms}'));
-  assert(hero.indexOf('hero-half-give') < hero.indexOf('hero-sticker') && hero.indexOf('hero-sticker') < hero.indexOf('hero-half-ask'));
+  assert(!hero.includes('hero-sticker') && !hero.includes('openDriveTerms') && !hero.includes('DRIVE_LIVE'));
   const bar = await read('src/components/drive/DriveBar.tsx');
   assert(bar.includes('onClick={openDriveTerms}') && bar.includes('closeDriveBar()') && bar.includes('data-nosnippet'));
   // "Real gold coin" everywhere, so nobody confuses the prize with the site's Gold Coins points.

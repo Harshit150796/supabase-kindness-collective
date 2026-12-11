@@ -48,7 +48,11 @@ Deno.test('the cookie notice is one compact row and waits for the homepage openi
 });
 
 Deno.test('accessible names start with the words shown, and the logo isn’t named twice', () => {
-  assert(read('src/components/landing/hero/HeroHeadline.tsx').includes('aria-label={`Win ${driveMoney(DRIVE.gifts.value)}*:'));
+  // The hero's one button is named by its words; its heart is hidden from screen readers. (The drive
+  // sticker this line checked left the hero on Dec 11, 2026.)
+  const hero = read('src/components/landing/hero/HeroHeadline.tsx');
+  assert(hero.includes('<svg className="hero-start-heart" viewBox="0 0 24 24" aria-hidden="true">'));
+  assert(!/className="hero-start"[^>]*aria-label/.test(hero));
   assert(read('src/components/navigation/BrandLockup.tsx').includes('<img src={logo} alt="" '));
   assert(read('src/components/fundraiser/FundraiserGallery.tsx').includes('fetchPriority="high"'));
 });
