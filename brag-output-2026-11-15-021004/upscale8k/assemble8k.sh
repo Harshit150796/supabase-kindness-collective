@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Build the 8K (4320x7680) and 4K (2160x3840) versions of the shared "Same planet, different worlds" clip,
+# alone and with the CouponDonation ending, from the Real-ESRGAN x4plus frames (see README.md).
+#
+#   NAT=<original frames>  X4=<x4 frames>  MD5=<framemd5.txt>  SRC=<original clip>  ./assemble8k.sh <out_dir> [step...]
+#   steps: stab 8k 8k-end 4k-end 1080-end   (default: all, in that order)
+#
+# The clip keeps its full picture (4320x7138 at 8K) with black bars to 9:16, exactly like the 1080 version.
+# Clip-only files carry the original audio track untouched (stream copy). Ending files use the -14 LUFS mix and the
+# 0.4 s wipe from endcap/assemble.sh.
+set -euo pipefail
+cd "$(dirname "$0")"
+OUT=$1; shift
+STEPS=${*:-stab 8k 8k-end 4k-end 1080-end}
+END=../endcap
+ENDV=$END/video-main-8k-60.mp4          # the ending, rendered natively at 8K (endcap: DPR=4 node render.mjs video 60 ...)
+ENDA=$END/ending-audio-norm.wav          # its voiceover, -14 LUFS
+X=0.4
+TAGS="-colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv"
+# the ending was encoded from RGB screenshots with ffmpeg's default (BT.601) matrix: convert it to BT.709
+ENDFIX="scale=in_color_matrix=bt601:in_range=tv:out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int"
+X265P="aq-mode=3:frame-threads=2:pools=4:colorprim=bt709:transfer=bt709:colormatrix=bt709:range=limited"
+hevc8k() { echo -c:v libx265 -preset medium -crf 15 -pix_fmt yuv420p10le -profile:v main10 -tag:v hvc1 -x265-params "$X265P" $TAGS; }
+has() { [[ " $STEPS " == *" $1 "* ]]; }
+
+# 1. stabilise (anti-shimmer) + constant 60 fps -> near-lossless 1472x2432 intermediate
+if has stab; then python3 -I stabilize_cfr.py "$NAT" "$X4" "$MD5" clip-x4.mkv; fi
+N=$(ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets -of csv=p=0 clip-x4.mkv)
+D=$(python3 -c "print(f'{$N/60:.6f}')"); OFFS=$(python3 -c "print(f'{$N/60-$X:.6f}')")
+echo "clip: $N frames, $D s"
+UP8="scale=4320:7138:flags=lanczos+accurate_rnd+full_chroma_int,pad=4320:7680:0:271:black,setsar=1"
+
+# 2. clip only, 8K HEVC 10-bit, original audio (stream copy)
+if has 8k; then
+  ffmpeg -y -loglevel error -stats -i clip-x4.mkv -i "$SRC" -map 0:v -map 1:a -vf "$UP8,format=yuv420p10le" $(hevc8k) \
+    -c:a copy -movflags +faststart "$OUT/same-planet-8k-original-9x16.mp4"
+fi
+
+# the -14 LUFS mix for the ending versions: original audio padded/trimmed to the picture, crossfaded into the voiceover
+if [ ! -f clip-audio-60.wav ]; then
+  read -r I TP LRA TH OFF < <(ffmpeg -hide_banner -i "$SRC" -vn -af loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json -f null - 2>&1 \
+    | python3 -c "import sys,json,re; d=json.loads(re.search(r'\{[^{}]*\}', sys.stdin.read(), re.S).group(0)); print(d['input_i'], d['input_tp'], d['input_lra'], d['input_thresh'], d['target_offset'])")
+  ffmpeg -y -loglevel error -i "$SRC" -vn -af "loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=$I:measured_TP=$TP:measured_LRA=$LRA:measured_thresh=$TH:offset=$OFF:linear=true,aresample=48000,apad,atrim=0:$D" -ac 2 clip-audio-60.wav
+fi
+AMIX="[2:a][3:a]acrossfade=d=$X:c1=tri:c2=tri[au]"
+
+# 3. clip + ending, 8K HEVC 10-bit
+if has 8k-end; then
+  ffmpeg -y -loglevel error -stats -i clip-x4.mkv -i "$ENDV" -i clip-audio-60.wav -i "$ENDA" -filter_complex \
+    "[0:v]$UP8,format=yuv444p10le,settb=1/60,setpts=N/60/TB[a];[1:v]$ENDFIX,format=yuv444p10le,settb=1/60,setpts=N/60/TB[b];[a][b]xfade=transition=wipeup:duration=$X:offset=$OFFS,format=yuv420p10le[v];$AMIX" \
+    -map "[v]" -map "[au]" $(hevc8k) -r 60 -c:a aac -b:a 320k -ar 48000 -movflags +faststart "$OUT/same-planet-8k-with-ending-9x16.mp4"
+fi
+
+# 4./5. clip + ending, 4K and 1080p H.264 8-bit (plays everywhere; for posting)
+h264() {  # <width> <content height> <pad top> <crf> <level> <maxrate> <out>
+  ffmpeg -y -loglevel error -stats -i clip-x4.mkv -i "$ENDV" -i clip-audio-60.wav -i "$ENDA" -filter_complex \
+    "[0:v]scale=$1:$2:flags=lanczos+accurate_rnd+full_chroma_int,pad=$1:$(($1*16/9)):0:$3:black,setsar=1,format=yuv444p10le,settb=1/60,setpts=N/60/TB[a];[1:v]$ENDFIX,scale=$1:$(($1*16/9)):flags=lanczos+accurate_rnd+full_chroma_int,format=yuv444p10le,settb=1/60,setpts=N/60/TB[b];[a][b]xfade=transition=wipeup:duration=$X:offset=$OFFS,format=yuv420p[v];$AMIX" \
+    -map "[v]" -map "[au]" -c:v libx264 -preset slow -crf "$4" -profile:v high -level "$5" -maxrate "$6" -bufsize "$6" -r 60 $TAGS \
+    -c:a aac -b:a 320k -ar 48000 -movflags +faststart "$7"
+}
+if has 4k-end; then h264 2160 3568 136 16 5.2 60M "$OUT/same-planet-4k-with-ending-9x16.mp4"; fi
+if has 1080-end; then h264 1080 1784 68 18 4.2 12M "$OUT/same-planet-hd-with-ending-9x16.mp4"; fi
+
+for f in "$OUT"/same-planet-8k-original-9x16.mp4 "$OUT"/same-planet-8k-with-ending-9x16.mp4 "$OUT"/same-planet-4k-with-ending-9x16.mp4 "$OUT"/same-planet-hd-with-ending-9x16.mp4; do
+  [ -f "$f" ] && ffprobe -v error -show_entries format=duration,size,bit_rate -show_entries stream=codec_name,width,height,r_frame_rate,pix_fmt -of compact "$f"
+done
+echo ASSEMBLED

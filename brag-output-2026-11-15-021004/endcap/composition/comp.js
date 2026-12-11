@@ -421,7 +421,7 @@ function buildEnd() {
   // who the money helps, said plainly: the clip shows people elsewhere
   h.classList.add('words');
   const spans = [...h.querySelectorAll('.w > span')];
-  const lock = div('lockup', el, `<img src="/brand/logo-256.webp" alt=""><div><div class="wm"><span class="c">Coupon</span><span class="d">Donation</span></div><div class="tag">Transforming Giving</div></div>`);
+  const lock = div('lockup', el, `<img src="logo-1024.png" alt=""><div><div class="wm"><span class="c">Coupon</span><span class="d">Donation</span></div><div class="tag">Transforming Giving</div></div>`);
   lock.style.cssText += ';left:100px;top:730px';
   const tagl = div('abs sans', el); tagl.style.cssText = 'left:0;right:0;top:1015px;text-align:center;font-size:50px;font-weight:600;color:var(--k-ink)';
   tagl.innerHTML = 'Donate at <span style="color:var(--k-green)">coupondonation.com</span>';

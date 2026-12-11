@@ -9,13 +9,14 @@ import { fileURLToPath } from 'node:url';
 
 const [mode, a1, a2, a3, a4] = process.argv.slice(2);
 const W = 1080, H = 1920;
+const DPR = Number(process.env.DPR || 1); // 4 = native 8K (4320x7680)
 const CUT = process.env.CUT || 'main';
 const ORIGIN = process.env.ORIGIN || 'http://127.0.0.1:5173'; // the delivery render uses a no-HMR server
 const here = path.dirname(fileURLToPath(import.meta.url));
 const rel = path.relative('/home/user/supabase-kindness-collective', here);
 const URL = `${ORIGIN}/${rel}/composition/index.html?cut=${CUT}`;
 const browser = await chromium.launch({ args: ['--disable-lcd-text'] });
-const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
+const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: DPR });
 page.on('pageerror', (e) => console.log('pageerror', e.message));
 page.on('console', (m) => { if (m.type() === 'error') console.log('console', m.text()); });
 await page.route(/supabase\.co/, (r) => r.abort());
@@ -36,7 +37,10 @@ if (mode === 'stills') {
   const t0 = Number(a3 || 0), t1 = Number(a4 || DUR);
   const n0 = Math.round(t0 * fps), n1 = Math.round(t1 * fps);
   const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'png', '-framerate', String(fps), '-i', '-',
-    '-c:v', 'libx264', '-preset', 'medium', '-crf', '8', '-pix_fmt', 'yuv444p', '-r', String(fps), out], { stdio: ['pipe', 'inherit', 'inherit'] });
+    '-c:v', 'libx264', ...(DPR > 1
+      // 8K: no lookahead or B-frames and sliced threads, so the encoder stays near 1 GB of memory (defaults need 11 GB)
+      ? ['-preset', 'faster', '-crf', '6', '-x264-params', 'rc-lookahead=0:sync-lookahead=0:bframes=0:sliced-threads=1:threads=4']
+      : ['-preset', 'medium', '-crf', '8']), '-pix_fmt', 'yuv444p', '-r', String(fps), out], { stdio: ['pipe', 'inherit', 'inherit'] });
   const start = Date.now();
   for (let i = n0; i < n1; i++) {
     const buf = await shot(i / fps);
