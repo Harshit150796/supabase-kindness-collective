@@ -30,7 +30,8 @@ Nothing in the picture is cut, reordered or regraded. Only resolution and compre
    - It is encoded in parts of about 8 s (`upscale8k/parts/`) and joined without re-encoding.
      - A machine restart loses only the part in progress: rerun the same command.
      - Joins were checked frame by frame against a single-pass encode: no dropped, repeated or shifted frames.
-   - CRF 15 with a 70 Mbit/s peak cap keeps each file under the chat's 500 MiB upload limit.
+   - CRF 15 with one peak cap per file keeps each under the chat's 500 MiB upload limit.
+     - Clip alone: 70 Mbit/s. With the ending: 64 Mbit/s, on its own clip parts so quality stays even.
      - The uncapped CRF 15 masters (`*-master.mp4`, 548 and 589 MiB) are kept alongside.
 
 ## The ending

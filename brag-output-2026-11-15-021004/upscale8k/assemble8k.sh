@@ -35,10 +35,12 @@ UP8="scale=4320:7138:flags=lanczos+accurate_rnd+full_chroma_int,pad=4320:7680:0:
 K=$((N - 24))                            # first clip frame inside the wipe (0.4 s = 24 frames)
 T="settb=1/60,setpts=N/60/TB"
 
-# 8K is encoded in parts of about 8 s (each roughly 12 minutes of work) joined without re-encoding, so a restart of
-# the machine loses only the part in progress: rerun the same command and finished parts are kept. Both 8K files
-# share the clip parts, under one peak cap: about 425 MiB alone and 470 MiB with the ending, below the 500 MiB limit.
-CAP=70000; CH=505; PARTS=parts; mkdir -p "$PARTS"
+# 8K is encoded in parts of about 8 s (each roughly 10 minutes of work) joined without re-encoding, so a restart of
+# the machine loses only the part in progress: rerun the same command and finished parts are kept.
+# Each file gets one peak cap (CAP, kbit/s) over its whole length, the highest that keeps it under the 500 MiB limit:
+# 70000 for the clip alone (~466 MiB) and 64000 with the ending (~475 MiB). A part averages about 6.5 Mbit/s above
+# its cap, because each part starts with a full VBV buffer.
+CH=505; PARTS=parts; mkdir -p "$PARTS"
 part() {  # <name> <frames> <ffmpeg input and filter args...>
   local name=$1 n=$2 got; shift 2
   [ -f "$PARTS/$name.mp4" ] && return 0
@@ -48,12 +50,12 @@ part() {  # <name> <frames> <ffmpeg input and filter args...>
   mv "$PARTS/$name.tmp.mp4" "$PARTS/$name.mp4"; echo "part $name done ($n frames)"
 }
 CLIPPARTS=()
-clip_parts() {  # clip frames 0..K-1 (everything before the wipe)
+clip_parts() {  # <name prefix>: clip frames 0..K-1 (everything before the wipe), at the current CAP
   local a=0 i=0 b; CLIPPARTS=()
   while [ $a -lt $K ]; do
     b=$((a + CH)); [ $b -gt $K ] && b=$K
-    part "clip-$i" $((b - a)) -i clip-x4.mkv -vf "trim=start_frame=$a:end_frame=$b,$T,$UP8,format=yuv420p10le"
-    CLIPPARTS+=("clip-$i"); a=$b; i=$((i + 1))
+    part "$1-$i" $((b - a)) -i clip-x4.mkv -vf "trim=start_frame=$a:end_frame=$b,$T,$UP8,format=yuv420p10le"
+    CLIPPARTS+=("$1-$i"); a=$b; i=$((i + 1))
   done
 }
 join_parts() {  # <list name> <part...>: writes the concat list
@@ -64,7 +66,7 @@ join_parts() {  # <list name> <part...>: writes the concat list
 
 # 2. clip only, 8K HEVC 10-bit, original audio (stream copy)
 if has 8k; then
-  clip_parts
+  CAP=70000; clip_parts clip
   part tail $((N - K)) -i clip-x4.mkv -vf "trim=start_frame=$K:end_frame=$N,$T,$UP8,format=yuv420p10le"
   L=$(join_parts original.txt "${CLIPPARTS[@]}" tail)
   ffmpeg -y -loglevel error -f concat -safe 0 -i "$L" -i "$SRC" -map 0:v -map 1:a -c:v copy -tag:v hvc1 -c:a copy \
@@ -89,9 +91,9 @@ with_ending() {
     -map "[v]" -map "[au]" "$@" -r 60 -c:a aac -b:a 320k -ar 48000 -movflags +faststart "$O"
 }
 
-# 3. clip + ending, 8K HEVC 10-bit, from the same clip parts plus the wipe and the ending in two parts
+# 3. clip + ending, 8K HEVC 10-bit: its own clip parts, the wipe, and the ending in two parts
 if has 8k-end; then
-  clip_parts
+  CAP=64000; clip_parts eclip
   part wipe 24 -i clip-x4.mkv -i "$ENDV" -filter_complex \
     "[0:v]trim=start_frame=$K:end_frame=$N,$T,$UP8,format=yuv444p10le[c];[1:v]trim=end_frame=24,$T,$ENDFIX,setsar=1,format=yuv444p10le[e];[c][e]xfade=transition=wipeup:duration=$X:offset=0,format=yuv420p10le[v]" -map "[v]"
   EN=$(ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets -of csv=p=0 "$ENDV")
