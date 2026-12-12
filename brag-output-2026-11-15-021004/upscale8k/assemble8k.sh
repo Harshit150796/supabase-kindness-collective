@@ -32,10 +32,43 @@ D=$(python3 -c "print(f'{$N/60:.6f}')"); OFFS=$(python3 -c "print(f'{$N/60-$X:.6
 echo "clip: $N frames, $D s"
 UP8="scale=4320:7138:flags=lanczos+accurate_rnd+full_chroma_int,pad=4320:7680:0:271:black,setsar=1"
 
+K=$((N - 24))                            # first clip frame inside the wipe (0.4 s = 24 frames)
+T="settb=1/60,setpts=N/60/TB"
+
+# 8K is encoded in parts of about 8 s (each roughly 12 minutes of work) joined without re-encoding, so a restart of
+# the machine loses only the part in progress: rerun the same command and finished parts are kept. Both 8K files
+# share the clip parts, under one peak cap: about 425 MiB alone and 470 MiB with the ending, below the 500 MiB limit.
+CAP=70000; CH=505; PARTS=parts; mkdir -p "$PARTS"
+part() {  # <name> <frames> <ffmpeg input and filter args...>
+  local name=$1 n=$2 got; shift 2
+  [ -f "$PARTS/$name.mp4" ] && return 0
+  ffmpeg -y -loglevel error -stats "$@" -frames:v "$n" $(hevc8k $CAP) -an -video_track_timescale 60 "$PARTS/$name.tmp.mp4"
+  got=$(ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets -of csv=p=0 "$PARTS/$name.tmp.mp4")
+  [ "$got" = "$n" ] || { echo "part $name has $got frames, expected $n" >&2; exit 1; }
+  mv "$PARTS/$name.tmp.mp4" "$PARTS/$name.mp4"; echo "part $name done ($n frames)"
+}
+CLIPPARTS=()
+clip_parts() {  # clip frames 0..K-1 (everything before the wipe)
+  local a=0 i=0 b; CLIPPARTS=()
+  while [ $a -lt $K ]; do
+    b=$((a + CH)); [ $b -gt $K ] && b=$K
+    part "clip-$i" $((b - a)) -i clip-x4.mkv -vf "trim=start_frame=$a:end_frame=$b,$T,$UP8,format=yuv420p10le"
+    CLIPPARTS+=("clip-$i"); a=$b; i=$((i + 1))
+  done
+}
+join_parts() {  # <list name> <part...>: writes the concat list
+  local l=$PARTS/$1; shift; : > "$l"
+  for p in "$@"; do echo "file '$PWD/$PARTS/$p.mp4'" >> "$l"; done
+  echo "$l"
+}
+
 # 2. clip only, 8K HEVC 10-bit, original audio (stream copy)
 if has 8k; then
-  ffmpeg -y -loglevel error -stats -i clip-x4.mkv -i "$SRC" -map 0:v -map 1:a -vf "$UP8,format=yuv420p10le" $(hevc8k 75000) \
-    -c:a copy -movflags +faststart "$OUT/same-planet-8k-original-9x16.mp4"
+  clip_parts
+  part tail $((N - K)) -i clip-x4.mkv -vf "trim=start_frame=$K:end_frame=$N,$T,$UP8,format=yuv420p10le"
+  L=$(join_parts original.txt "${CLIPPARTS[@]}" tail)
+  ffmpeg -y -loglevel error -f concat -safe 0 -i "$L" -i "$SRC" -map 0:v -map 1:a -c:v copy -tag:v hvc1 -c:a copy \
+    -movflags +faststart "$OUT/same-planet-8k-original-9x16.mp4"
 fi
 
 # the -14 LUFS mix for the ending versions: original audio padded/trimmed to the picture, crossfaded into the voiceover
@@ -49,18 +82,26 @@ AMIX="[4:a][5:a]acrossfade=d=$X:c1=tri:c2=tri[au]"
 # clip + ending. Built as three parts joined in order (clip | 0.4 s wipe | ending) so ffmpeg never holds ending frames
 # while it waits for the wipe: a single xfade over the whole clip queued ~200 MB 8K frames until it ran out of memory.
 #   with_ending <clip filter> <ending filter> <pix_fmt> <out> <encoder args...>
-K=$((N - 24))                            # first clip frame inside the wipe (0.4 s = 24 frames)
 with_ending() {
   local CF=$1 EF=$2 PF=$3 O=$4; shift 4
-  local T="settb=1/60,setpts=N/60/TB"
   ffmpeg -y -loglevel error -stats -i clip-x4.mkv -i clip-x4.mkv -threads 1 -i "$ENDV" -threads 1 -i "$ENDV" -i clip-audio-60.wav -i "$ENDA" -filter_complex \
     "[0:v]trim=end_frame=$K,$T,$CF,format=$PF[p1];[1:v]trim=start_frame=$K,$T,$CF,format=yuv444p10le[c2];[2:v]trim=end_frame=24,$T,$ENDFIX,$EF,setsar=1,format=yuv444p10le[e2];[c2][e2]xfade=transition=wipeup:duration=$X:offset=0,format=$PF[p2];[3:v]trim=start_frame=24,$T,$ENDFIX,$EF,setsar=1,format=$PF[p3];[p1][p2][p3]concat=n=3:v=1:a=0,$T[v];$AMIX" \
     -map "[v]" -map "[au]" "$@" -r 60 -c:a aac -b:a 320k -ar 48000 -movflags +faststart "$O"
 }
 
-# 3. clip + ending, 8K HEVC 10-bit
+# 3. clip + ending, 8K HEVC 10-bit, from the same clip parts plus the wipe and the ending in two parts
 if has 8k-end; then
-  with_ending "$UP8" "null" yuv420p10le "$OUT/same-planet-8k-with-ending-9x16.mp4" $(hevc8k 57000)
+  clip_parts
+  part wipe 24 -i clip-x4.mkv -i "$ENDV" -filter_complex \
+    "[0:v]trim=start_frame=$K:end_frame=$N,$T,$UP8,format=yuv444p10le[c];[1:v]trim=end_frame=24,$T,$ENDFIX,setsar=1,format=yuv444p10le[e];[c][e]xfade=transition=wipeup:duration=$X:offset=0,format=yuv420p10le[v]" -map "[v]"
+  EN=$(ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets -of csv=p=0 "$ENDV")
+  EM=$(( (24 + EN) / 2 ))
+  part end-0 $((EM - 24)) -i "$ENDV" -vf "trim=start_frame=24:end_frame=$EM,$T,$ENDFIX,setsar=1,format=yuv420p10le"
+  part end-1 $((EN - EM)) -i "$ENDV" -vf "trim=start_frame=$EM:end_frame=$EN,$T,$ENDFIX,setsar=1,format=yuv420p10le"
+  L=$(join_parts with-ending.txt "${CLIPPARTS[@]}" wipe end-0 end-1)
+  ffmpeg -y -loglevel error -f concat -safe 0 -i "$L" -i clip-audio-60.wav -i "$ENDA" -filter_complex \
+    "[1:a][2:a]acrossfade=d=$X:c1=tri:c2=tri[au]" -map 0:v -map "[au]" -c:v copy -tag:v hvc1 \
+    -c:a aac -b:a 320k -ar 48000 -movflags +faststart "$OUT/same-planet-8k-with-ending-9x16.mp4"
 fi
 
 # 4./5. clip + ending, 4K and 1080p H.264 8-bit (plays everywhere; for posting)

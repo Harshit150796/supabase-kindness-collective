@@ -27,6 +27,11 @@ Nothing in the picture is cut, reordered or regraded. Only resolution and compre
 5. **8K**: Lanczos resampling to 4320×7138, with black bars to 4320×7680 (9:16).
    - The output is HEVC Main10 (10-bit, BT.709 tags, `hvc1` for Apple players).
    - Lanczos was compared with spline and bicubic on caption text. It was the sharpest, with no visible ringing.
+   - It is encoded in parts of about 8 s (`upscale8k/parts/`) and joined without re-encoding.
+     - A machine restart loses only the part in progress: rerun the same command.
+     - Joins were checked frame by frame against a single-pass encode: no dropped, repeated or shifted frames.
+   - CRF 15 with a 70 Mbit/s peak cap keeps each file under the chat's 500 MiB upload limit.
+     - The uncapped CRF 15 masters (`*-master.mp4`, 548 and 589 MiB) are kept alongside.
 
 ## The ending
 
