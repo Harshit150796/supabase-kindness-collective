@@ -21,7 +21,8 @@ TAGS="-colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv"
 ENDFIX="scale=in_color_matrix=bt601:in_range=tv:out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int"
 X265P="aq-mode=3:frame-threads=1:rc-lookahead=12:pools=4:colorprim=bt709:transfer=bt709:colormatrix=bt709:range=limited"
 # frame-threads=1 and a 12-frame lookahead keep an 8K encode with the ending near 8 GB (the 16 GB machine OOMed otherwise)
-hevc8k() { echo -c:v libx265 -preset medium -crf 15 -pix_fmt yuv420p10le -profile:v main10 -tag:v hvc1 -x265-params "$X265P" $TAGS; }
+# <maxrate kbit/s>: a peak cap so each 8K file stays under the 500 MiB the chat accepts (CRF 15 alone made 548-589 MiB)
+hevc8k() { echo -c:v libx265 -preset medium -crf 15 -pix_fmt yuv420p10le -profile:v main10 -tag:v hvc1 -x265-params "$X265P:vbv-maxrate=$1:vbv-bufsize=$(( $1 * 2 ))" $TAGS; }
 has() { [[ " $STEPS " == *" $1 "* ]]; }
 
 # 1. stabilise (anti-shimmer) + constant 60 fps -> near-lossless 1472x2432 intermediate
@@ -33,7 +34,7 @@ UP8="scale=4320:7138:flags=lanczos+accurate_rnd+full_chroma_int,pad=4320:7680:0:
 
 # 2. clip only, 8K HEVC 10-bit, original audio (stream copy)
 if has 8k; then
-  ffmpeg -y -loglevel error -stats -i clip-x4.mkv -i "$SRC" -map 0:v -map 1:a -vf "$UP8,format=yuv420p10le" $(hevc8k) \
+  ffmpeg -y -loglevel error -stats -i clip-x4.mkv -i "$SRC" -map 0:v -map 1:a -vf "$UP8,format=yuv420p10le" $(hevc8k 75000) \
     -c:a copy -movflags +faststart "$OUT/same-planet-8k-original-9x16.mp4"
 fi
 
@@ -59,7 +60,7 @@ with_ending() {
 
 # 3. clip + ending, 8K HEVC 10-bit
 if has 8k-end; then
-  with_ending "$UP8" "null" yuv420p10le "$OUT/same-planet-8k-with-ending-9x16.mp4" $(hevc8k)
+  with_ending "$UP8" "null" yuv420p10le "$OUT/same-planet-8k-with-ending-9x16.mp4" $(hevc8k 57000)
 fi
 
 # 4./5. clip + ending, 4K and 1080p H.264 8-bit (plays everywhere; for posting)
