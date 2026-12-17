@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
+import { prefetchApply } from '@/lib/applyRoute';
 import { type Fundraiser } from '@/hooks/useFundraisers';
 import { usd } from '@/hooks/useFundraiserLive';
 import { resolveFundraiserImage } from '@/lib/fundraiserImages';
@@ -147,9 +148,10 @@ export function FundraiserMosaic({ fundraisers, labelFor }: { fundraisers: Fundr
             <span className="font-display text-[23px] leading-[1.05]">Every open fundraiser in one place</span>
             <span className="text-sm font-semibold text-primary">See all fundraisers</span>
           </Link>
-          <Link to="/apply" className="flex h-[148px] flex-col justify-between rounded-md border border-border p-3.5 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          {/* Solid green, like the laptop's "Start your own fundraiser" card (founder request, Dec 17, 2026). */}
+          <Link to="/apply" onPointerEnter={prefetchApply} onTouchStart={prefetchApply} onFocus={prefetchApply} className="flex h-[148px] flex-col justify-between rounded-md bg-primary p-3.5 text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
             <span className="font-display text-[21px] leading-[1.05]">Need help yourself?</span>
-            <span className="text-sm font-semibold text-primary">Start a fundraiser</span>
+            <span className="inline-flex items-center gap-1 text-sm font-semibold">Start a fundraiser<ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></span>
           </Link>
         </div>
       </div>

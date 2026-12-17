@@ -11,6 +11,7 @@ import { prefetchWhenIdle } from '@/lib/idlePrefetch';
 // Below-the-fold sections — lazy chunks, mounted as the user scrolls. Their code is
 // also fetched in idle time after the opening, so scrolling never waits on a download.
 import { LiveActivityBar } from '@/components/landing/LiveActivityBar';
+import { StartFundraiserBar } from '@/components/landing/StartFundraiserBar';
 const sectionCode = {
   stories: () => import('@/components/landing/ImpactStories'),
   proof: () => import('@/components/proof/ProofSections'),
@@ -96,11 +97,14 @@ const Index = () => {
           </>
         </LazyOnView>
       </main>
-      <LazyOnView minHeight={2320} intrinsicSize={{ mobile: 2320, tablet: 1890, desktop: 1810 }} rootMargin="900px" contentVisibilityAuto>
-        <>
-          <Footer />
-        </>
-      </LazyOnView>
+      {/* Phones: a green "Start a fundraiser" bar at the bottom of the screen that steps aside at the footer. */}
+      <StartFundraiserBar>
+        <LazyOnView minHeight={2320} intrinsicSize={{ mobile: 2320, tablet: 1890, desktop: 1810 }} rootMargin="900px" contentVisibilityAuto>
+          <>
+            <Footer />
+          </>
+        </LazyOnView>
+      </StartFundraiserBar>
     </div>
   );
 };
