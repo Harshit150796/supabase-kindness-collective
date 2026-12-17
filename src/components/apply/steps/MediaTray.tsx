@@ -170,14 +170,16 @@ export const MediaTray = ({ items, onAdd, onRemove, onSetCover, onRetry }: Media
               </span>
             ) : null}
 
+            {/* A 40px tap area around the small round × (it was 24px). */}
             <button
               type="button"
               onClick={() => onRemove(item.id)}
               aria-label={`Remove media ${index + 1}`}
-              className="absolute top-1 right-1 w-6 h-6 rounded-full bg-background/90 backdrop-blur-sm flex items-center justify-center
-                shadow-sm hover:bg-background transition-colors"
+              className="group/remove absolute top-0 right-0 flex h-10 w-10 items-start justify-end p-1 outline-none"
             >
-              <X className="w-3.5 h-3.5 text-foreground" />
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-background/90 shadow-sm backdrop-blur-sm transition-colors group-hover/remove:bg-background group-focus-visible/remove:ring-2 group-focus-visible/remove:ring-ring">
+                <X className="w-3.5 h-3.5 text-foreground" aria-hidden="true" />
+              </span>
             </button>
           </div>
         ))}

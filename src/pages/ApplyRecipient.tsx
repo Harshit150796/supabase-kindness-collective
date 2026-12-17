@@ -91,6 +91,11 @@ const stepConfig = [
 
 const countWords = (text: string) => (text.trim() ? text.trim().split(/\s+/).length : 0);
 
+/** Shown when saving fails for a reason the person can't act on (the database's own words go to the console). */
+const SAVE_FAILED = "We couldn't save your request. Check your connection and press Submit again. Everything you entered is still here.";
+const photosFailed = (count: number) =>
+  `${count === 1 ? "One of your photos" : `${count} of your photos`} didn't upload, so your request wasn't submitted yet. Check your connection, retry the photo, then submit again.`;
+
 /** Writes the request; if the database doesn't have the needs and stores columns yet, saves without them. */
 async function insertFundraiser(row: Record<string, unknown>, extras: Record<string, unknown>) {
   const first = await supabase.from("fundraisers").insert({ ...row, ...extras } as never).select().single();
@@ -159,6 +164,8 @@ const ApplyRecipient = () => {
   const [monthlyGoal, setMonthlyGoal] = useState("");
   const [smartMatching, setSmartMatching] = useState(true);
   const [media, setMedia] = useState<MediaItem[]>([]);
+  // A draft came back from this device; its photos can't (they are never stored there).
+  const [photosNotSaved, setPhotosNotSaved] = useState(false);
 
   const [story, setStory] = useState("");
   const [title, setTitle] = useState("");
@@ -248,6 +255,7 @@ const ApplyRecipient = () => {
       setSmartMatching(saved.smartMatching !== false);
       // Don't restore media for security - user must re-attach photos
       setStory((saved.story as string) || "");
+      if (((saved.story as string) || "").trim()) setPhotosNotSaved(true);
       setTitle((saved.title as string) || "");
       setTitleSource((saved.titleSource as "suggested" | "custom") || "suggested");
     }
@@ -291,6 +299,41 @@ const ApplyRecipient = () => {
     titleSource,
   ]);
 
+  // Photos added before signing in wait on the device. They start uploading the moment the person is
+  // signed in, and Submit waits for every one, so a request never goes live without its photos
+  // (Dec 17, 2026: a photo that failed at submit used to be dropped without a word).
+  const uploadsInFlight = useRef(new Map<string, Promise<string | null>>());
+  const uploadedById = useRef(new Map<string, string>());
+  const patchMedia = (id: string, patch: Partial<MediaItem>) =>
+    setMedia((prev) => prev.map((item) => (item.id === id ? { ...item, ...patch } : item)));
+  const uploadItem = (item: MediaItem, uid: string): Promise<string | null> => {
+    const known = item.publicUrl ?? uploadedById.current.get(item.id);
+    if (known) return Promise.resolve(known);
+    const running = uploadsInFlight.current.get(item.id);
+    if (running) return running;
+    patchMedia(item.id, { status: "uploading", progress: 0, error: undefined });
+    const job = uploadMediaFile(item.file, uid, (percent) => patchMedia(item.id, { progress: percent }))
+      .then(({ path, publicUrl }) => {
+        uploadedById.current.set(item.id, publicUrl);
+        patchMedia(item.id, { status: "done", progress: 100, storagePath: path, publicUrl });
+        return publicUrl;
+      })
+      .catch((err: unknown) => {
+        console.error("Media upload error:", err);
+        patchMedia(item.id, { status: "error", error: (err as Error)?.message || "Upload failed" });
+        return null;
+      })
+      .finally(() => uploadsInFlight.current.delete(item.id));
+    uploadsInFlight.current.set(item.id, job);
+    return job;
+  };
+  useEffect(() => {
+    if (!user?.id) return;
+    media.filter((item) => item.status === "ready").forEach((item) => void uploadItem(item, user.id));
+    // Only when someone signs in: photos added after that upload from the photo step itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
+
   const zip = useZipLookup(zipCode);
   const place = zip.status === "found" ? cityState(zip.city, zip.stateCode) : null;
   const words = countWords(story || "");
@@ -311,6 +354,7 @@ const ApplyRecipient = () => {
       case 2: {
         if (words < 10) return `Write ${10 - words} more ${10 - words === 1 ? "word" : "words"}`;
         if (media.some((m) => m.status === "uploading")) return "Waiting for uploads to finish";
+        if (media.some((m) => m.status === "error")) return "Retry or remove the photo that didn't upload";
         const hasPhoto = media.some((m) => !m.file.type.startsWith("video/") && (m.status === "done" || m.status === "ready"));
         return hasPhoto ? null : "Add at least one photo";
       }
@@ -318,6 +362,9 @@ const ApplyRecipient = () => {
         if (!monthlyGoal || parseInt(monthlyGoal) <= 0) return "Enter your goal";
         return /^\d{5}$/.test(zipCode) ? null : "Enter your 5-digit ZIP code";
       case 4:
+        // Photos first: they can't be fixed by typing (photos added before signing in upload here).
+        if (media.some((m) => m.status === "error")) return "Retry or remove the photo that didn't upload";
+        if (media.some((m) => m.status === "uploading")) return "Waiting for your photos to upload";
         if (!(title || "").trim()) return "Add a title";
         if (!isUsPhone(phone)) return phone.trim() ? "Finish your phone number" : "Add your phone number";
         return confirmed ? null : "Tick the confirmation to submit";
@@ -472,22 +519,16 @@ const ApplyRecipient = () => {
       savedPhone.current = storedPhone;
     }
 
-    // Upload any media that hasn't reached storage yet (guest flow), keeping order
+    // Every photo reaches storage, in order, before anything is created; if one can't, nothing is
+    // created and the person is told, so they can retry it (uploadItem).
     const uploadedUrls: string[] = [];
-
+    let failedPhotos = 0;
     for (const item of media) {
-      if (item.publicUrl) {
-        uploadedUrls.push(item.publicUrl);
-        continue;
-      }
-      try {
-        const { publicUrl } = await uploadMediaFile(item.file, userId);
-        uploadedUrls.push(publicUrl);
-      } catch (err) {
-        console.error("Media upload error:", err);
-        // Continue without this item rather than failing the whole submission
-      }
+      const url = await uploadItem(item, userId);
+      if (url) uploadedUrls.push(url);
+      else failedPhotos++;
     }
+    if (failedPhotos) throw new Error(photosFailed(failedPhotos));
 
     const coverPhotoUrl = uploadedUrls[0] ?? null;
 
@@ -519,7 +560,7 @@ const ApplyRecipient = () => {
 
     if (fundraiserError) {
       console.error("Fundraiser creation error:", fundraiserError);
-      throw fundraiserError;
+      throw new Error(SAVE_FAILED);
     }
 
     // Keep a record that they confirmed the request and accepted the Terms when submitting.
@@ -646,15 +687,17 @@ const ApplyRecipient = () => {
       // Get the current user
       const { data: { user: currentUser } } = await supabase.auth.getUser();
 
-      // Signed up mid-application: come straight back to the step they left
+      // Signed up mid-application: on to the last step, as with Google (Dec 17, 2026: they used to land
+      // back on step 3 and had to press Continue again).
       if (authIntent === "advance") {
         setAccountOpen(false);
         setScreenState("form");
-        setCurrentStep(3);
+        setDirection("forward");
+        setCurrentStep(4);
         setPassword("");
         toast({
           title: "You're signed in",
-          description: "Everything you entered is saved — pick up where you left off.",
+          description: "Everything you entered is saved. One last step.",
         });
         return;
       }
@@ -712,15 +755,16 @@ const ApplyRecipient = () => {
           console.error("Role upsert error:", roleError);
         }
 
-        // Signed in mid-application: return to the step they left
+        // Signed in mid-application: on to the last step
         if (authIntent === "advance") {
           setAccountOpen(false);
           setScreenState("form");
-          setCurrentStep(3);
+          setDirection("forward");
+          setCurrentStep(4);
           setPassword("");
           toast({
             title: "You're signed in",
-            description: "Everything you entered is saved — pick up where you left off.",
+            description: "Everything you entered is saved. One last step.",
           });
           return;
         }
@@ -885,6 +929,7 @@ const ApplyRecipient = () => {
             media={media}
             setMedia={setMedia}
             userId={user?.id ?? null}
+            photosNotSaved={photosNotSaved}
           /></Suspense>
         )}
 

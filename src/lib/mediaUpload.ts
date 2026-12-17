@@ -23,6 +23,10 @@ export const ALLOWED_VIDEO_TYPES = [
 
 export const MEDIA_BUCKET = "fundraiser-covers";
 
+/** How long an upload may go without sending a byte before it gives up and offers Retry. */
+export const UPLOAD_STALL_MS = 45_000;
+export const UPLOAD_STALLED = "The upload stopped. Check your connection and tap Retry.";
+
 export type MediaStatus = "ready" | "uploading" | "done" | "error";
 
 export interface MediaItem {
@@ -145,16 +149,31 @@ export const uploadMediaFile = async (
       xhr.setRequestHeader("x-upsert", "true");
       if (uploadFile.type) xhr.setRequestHeader("Content-Type", uploadFile.type);
 
+      // An upload that stops moving gives up, so the photo shows Retry instead of "Uploading" forever
+      // (Dec 17, 2026). Slow uploads that keep moving are left alone.
+      let lastMove = Date.now();
+      const watchdog = window.setInterval(() => {
+        if (Date.now() - lastMove < UPLOAD_STALL_MS) return;
+        window.clearInterval(watchdog);
+        xhr.abort();
+        reject(new Error(UPLOAD_STALLED));
+      }, 5000);
+      const settle = () => window.clearInterval(watchdog);
+
       xhr.upload.onprogress = (event) => {
+        lastMove = Date.now();
         if (event.lengthComputable && onProgress) {
           onProgress(Math.min(99, Math.round((event.loaded / event.total) * 100)));
         }
       };
+      xhr.upload.onload = () => { lastMove = Date.now(); };
       xhr.onload = () => {
+        settle();
         if (xhr.status >= 200 && xhr.status < 300) resolve();
         else reject(new Error(`Upload failed (${xhr.status})`));
       };
-      xhr.onerror = () => reject(new Error("Network error while uploading"));
+      xhr.onerror = () => { settle(); reject(new Error("Network error while uploading")); };
+      xhr.onabort = settle;
       xhr.send(uploadFile);
     });
 

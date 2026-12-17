@@ -30,6 +30,8 @@ interface StoryStepProps {
   media: MediaItem[];
   setMedia: React.Dispatch<React.SetStateAction<MediaItem[]>>;
   userId?: string | null;
+  /** True when a saved draft came back but its photos couldn't (photos are never saved on the device). */
+  photosNotSaved?: boolean;
 }
 
 const PickerTile = ({
@@ -70,6 +72,7 @@ export const StoryStep = ({
   media,
   setMedia,
   userId,
+  photosNotSaved = false,
 }: StoryStepProps) => {
   const [isFocused, setIsFocused] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -316,6 +319,9 @@ export const StoryStep = ({
         </div>
         <PhotoGuidance />
         {cropDialog}
+        {photosNotSaved && media.length === 0 && (
+          <p className="text-[15px] text-foreground">Your answers were saved, but photos aren't kept when you leave the page. Please add yours again.</p>
+        )}
 
         {media.length === 0 ? (
           <button

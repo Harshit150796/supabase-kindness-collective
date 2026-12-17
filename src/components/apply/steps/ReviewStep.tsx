@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ImagePlus, MapPin, Phone, Sparkles } from "lucide-react";
+import { ImagePlus, Loader2, MapPin, Phone, Sparkles } from "lucide-react";
 import { formatUsPhone } from "@/lib/phone";
 import { getSuggestedTitles } from "@/lib/suggestedTitles";
 import { MediaItem, formatDuration } from "@/lib/mediaUpload";
@@ -76,6 +76,9 @@ export const ReviewStep = ({
 }: ReviewStepProps) => {
   const cover = media[0];
   const extras = media.slice(1);
+  // Photos added before signing in upload now; Submit waits for them (Dec 17, 2026).
+  const uploading = media.filter((item) => item.status === "uploading").length;
+  const failed = media.filter((item) => item.status === "error").length;
   const suggestions = getSuggestedTitles(needs[0] ?? "");
   const [showSuggestions, setShowSuggestions] = useState(false);
   const who = BENEFICIARY_OPTIONS.find((o) => o.id === beneficiaryType)?.title;
@@ -116,6 +119,17 @@ export const ReviewStep = ({
               ))}
             </div>
           )}
+          {failed > 0 ? (
+            <p role="alert" className="text-[15px] text-destructive">
+              {failed === 1 ? "A photo didn't upload." : `${failed} photos didn't upload.`}{" "}
+              <button type="button" onClick={onEditStory} className="font-medium underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring">Go to your photos to retry</button>
+            </p>
+          ) : uploading > 0 ? (
+            <p className="flex items-center gap-2 text-[15px] text-muted-foreground" aria-live="polite">
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              Uploading your photos
+            </p>
+          ) : null}
         </div>
       ) : (
         <button

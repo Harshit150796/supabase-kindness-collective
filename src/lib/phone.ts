@@ -25,7 +25,7 @@ export function isUsPhone(raw: string): boolean {
  */
 export const PHONE_ERROR = 'Enter a 10-digit US number, or leave this blank.';
 /** Where a number is required (launching a fundraiser). */
-export const PHONE_REQUIRED_ERROR = 'Enter a 10-digit US phone number.';
+export const PHONE_REQUIRED_ERROR = "This isn't a valid US phone number. Please check it.";
 
 /** The stored form (+13155550123), or null when blank. Throws nothing: check isUsPhone first. */
 export function toStoredPhone(raw: string | null | undefined): string | null {
