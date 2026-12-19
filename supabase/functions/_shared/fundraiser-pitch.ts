@@ -219,7 +219,7 @@ export function suggestTitles(input: TitleInput): string[] {
   const people = forWhom(f, who, city);
   const stores = (input.stores ?? []).filter(Boolean);
   const storePair = stores.length >= 2 ? `${stores[0]} and ${stores[1]}` : stores[0];
-  const ideas: (string | null | false)[] = [];
+  const ideas: (string | null | false | undefined | 0)[] = [];
 
   if (who === 'organization') {
     ideas.push(
