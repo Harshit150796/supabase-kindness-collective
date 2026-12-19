@@ -42,5 +42,6 @@ Deno.test('small print stays readable and controls are touch-sized on phones', (
   assert(css.includes('@media (max-width:639px){.contact-hint{font-size:.875rem}}'));
   assert(css.includes('width:40px;height:44px'), 'drive bar close button');
   // Inputs stay 16px on phones so iOS never zooms the page.
-  assert(css.includes('textarea, select { font-size: 16px !important; }'));
+  // (Large display-type boxes, data-large-type, are bigger than 16px and keep their size: the apply title.)
+  assert(css.includes('textarea:not([data-large-type]), select { font-size: 16px !important; }'));
 });

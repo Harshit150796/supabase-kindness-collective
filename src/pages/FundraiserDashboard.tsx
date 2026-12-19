@@ -431,7 +431,8 @@ const FundraiserDashboard = () => {
       </div>
 
       <ShareModal open={showShareModal} onClose={() => setShowShareModal(false)} shareUrl={shareUrl} pageUrl={pageUrl} title={fundraiser.title}
-        slug={fundraiser.unique_slug || undefined} amountRaised={ledger?.total ?? fundraiser.amount_raised} goalAmount={fundraiser.monthly_goal} />
+        slug={fundraiser.unique_slug || undefined} amountRaised={ledger?.total ?? fundraiser.amount_raised} goalAmount={fundraiser.monthly_goal}
+        story={fundraiser.story} stores={(fundraiser as { preferred_brands?: string[] | null }).preferred_brands ?? []} beneficiary={fundraiser.beneficiary_type} />
 
       <ImageUploadModal open={showImageModal} onClose={() => setShowImageModal(false)} fundraiserId={fundraiser.id} existingImages={images} onImagesUpdated={() => { fetchImages(); prepareShareCard(previewSlug, true); }} />
 

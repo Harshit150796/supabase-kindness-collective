@@ -8,6 +8,7 @@ import { usd } from '@/hooks/useFundraiserLive';
 import { FundraiserImageFallback, transformedFundraiserImage } from '@/lib/fundraiserImages';
 import { fundraiserPublicUrl, fundraiserShareUrl } from '@/lib/fundraiserSharing';
 import { prepareShareCard } from '@/lib/sharePreview';
+import { pageShareText } from '../../../../supabase/functions/_shared/share-message.ts';
 
 /** The link to share: share.coupondonation.com shows this fundraiser's own photo and title in link previews. */
 export function publicShareUrl(slug: string) {
@@ -36,7 +37,8 @@ export function ShareSheet({ open, onOpenChange, slug, title, cover, raised, goa
   const url = publicShareUrl(slug);
   // QR codes open the page directly (one less hop for a phone camera).
   const page = fundraiserPublicUrl(slug, slug);
-  const text = `Help support "${title}" on CouponDonation`;
+  // What a gift becomes, not just "help support" (Dec 19, 2026).
+  const text = pageShareText(title);
   const e = encodeURIComponent;
   const channels = [
     { name: 'Facebook', href: `https://www.facebook.com/sharer/sharer.php?u=${e(url)}` },

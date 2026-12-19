@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ImagePlus, Loader2, MapPin, Phone, Sparkles } from "lucide-react";
 import { formatUsPhone } from "@/lib/phone";
-import { getSuggestedTitles } from "@/lib/suggestedTitles";
+import { OLD_SUGGESTED_TITLES, suggestTitles } from "@/lib/suggestedTitles";
 import { MediaItem, formatDuration } from "@/lib/mediaUpload";
 import { needLabel } from "@/lib/helpNeeds";
 import { RetailerLogo } from "@/components/landing/donate/GiftLedger";
@@ -23,6 +23,8 @@ interface ReviewStepProps {
   zipCode: string;
   /** "Syracuse, NY" once the ZIP code is found. */
   place: string | null;
+  /** The organizer's first name, when their account has one (for a title idea with their name). */
+  firstName?: string | null;
   onEditStory: () => void;
   onEditDetails: () => void;
   onEditLocation: () => void;
@@ -65,6 +67,7 @@ export const ReviewStep = ({
   goalAmount,
   zipCode,
   place,
+  firstName = null,
   onEditStory,
   onEditDetails,
   onEditLocation,
@@ -79,14 +82,19 @@ export const ReviewStep = ({
   // Photos added before signing in upload now; Submit waits for them (Dec 17, 2026).
   const uploading = media.filter((item) => item.status === "uploading").length;
   const failed = media.filter((item) => item.status === "error").length;
-  const suggestions = getSuggestedTitles(needs[0] ?? "");
-  const [showSuggestions, setShowSuggestions] = useState(false);
+  // Ideas built from their story, people, city and stores (founder request, Dec 19, 2026: the old fixed lines
+  // read like "help this person"; three of nine fundraisers had the same title).
+  const suggestions = useMemo(
+    () => suggestTitles({ needs, beneficiary: beneficiaryType, story, city: place?.split(",")[0] ?? null, firstName, stores: stores.map((id) => findRetailer(id).name) }),
+    [needs, beneficiaryType, story, place, firstName, stores],
+  );
+  const [showSuggestions, setShowSuggestions] = useState(true);
   const who = BENEFICIARY_OPTIONS.find((o) => o.id === beneficiaryType)?.title;
   const goal = Number(goalAmount || 0);
 
-  // Start from the first suggestion the first time the review opens.
+  // Start from the best idea the first time the review opens (also replacing an old fixed title a saved draft kept).
   useEffect(() => {
-    if (!title.trim() && suggestions[0]) setTitle(suggestions[0]);
+    if ((!title.trim() || OLD_SUGGESTED_TITLES.includes(title)) && suggestions[0]) setTitle(suggestions[0]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -145,15 +153,17 @@ export const ReviewStep = ({
 
       <section aria-label="Title" className="space-y-2">
         <label htmlFor="apply-title" className="text-sm font-medium text-muted-foreground">Title</label>
-        <input
+        {/* Wraps instead of cutting a longer title off on phones (Dec 19, 2026); Enter never adds a line. */}
+        <textarea
           id="apply-title"
           data-large-type
-          type="text"
+          rows={2}
           value={title}
-          onChange={(e) => setTitle(e.target.value)}
+          onChange={(e) => setTitle(e.target.value.replace(/\s*\n\s*/g, " "))}
+          onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }}
           maxLength={80}
           placeholder="Give your request a title"
-          className="block w-full rounded-xl bg-muted/60 px-4 py-3 font-display text-[1.75rem] leading-tight text-foreground outline-none transition-shadow placeholder:text-muted-foreground/50 focus:shadow-[inset_0_0_0_2px_hsl(var(--primary))] sm:text-[2rem]"
+          className="block w-full resize-none rounded-xl bg-muted/60 px-4 py-3 font-display text-[1.75rem] leading-tight text-foreground outline-none transition-shadow [field-sizing:content] placeholder:text-muted-foreground/50 focus:shadow-[inset_0_0_0_2px_hsl(var(--primary))] sm:text-[2rem]"
         />
         <div className="flex items-center justify-between gap-3">
           <button
@@ -163,12 +173,14 @@ export const ReviewStep = ({
             className="inline-flex min-h-11 items-center gap-1.5 rounded-md text-sm font-medium text-primary outline-none hover:text-primary/80 focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Sparkles className="h-4 w-4" aria-hidden="true" />
-            {showSuggestions ? "Hide title ideas" : "Title ideas"}
+            {showSuggestions ? "Hide title ideas" : "Title ideas from your story"}
           </button>
           <span className="text-sm tabular-nums text-muted-foreground">{title.length}/80</span>
         </div>
-        {showSuggestions && (
-          <div className="grid gap-2 sm:grid-cols-3">
+        {showSuggestions && suggestions.length > 0 && (
+          <>
+          <p className="text-[15px] text-muted-foreground">Ideas from your story. Tap one, then change any word so it sounds like you.</p>
+          <div className="grid gap-2 sm:grid-cols-2">
             {suggestions.map((s) => (
               <button
                 key={s}
@@ -183,6 +195,7 @@ export const ReviewStep = ({
               </button>
             ))}
           </div>
+          </>
         )}
       </section>
 

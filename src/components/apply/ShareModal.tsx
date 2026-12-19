@@ -18,6 +18,8 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import logo from "@/assets/logo.png";
 import { prepareShareCard } from "@/lib/sharePreview";
+import { shareMessages } from "../../../supabase/functions/_shared/share-message.ts";
+import { storyLead } from "../../../supabase/functions/_shared/fundraiser-pitch.ts";
 
 interface ShareModalProps {
   open: boolean;
@@ -30,6 +32,10 @@ interface ShareModalProps {
   slug?: string;
   amountRaised?: number;
   goalAmount?: number;
+  /** For the ready-made messages (Dec 19, 2026): the story's first line, the stores and who it's for. */
+  story?: string;
+  stores?: string[] | null;
+  beneficiary?: string | null;
 }
 
 export const ShareModal = ({ 
@@ -40,7 +46,10 @@ export const ShareModal = ({
   title,
   slug,
   amountRaised = 0,
-  goalAmount = 1000
+  goalAmount = 1000,
+  story,
+  stores,
+  beneficiary,
 }: ShareModalProps) => {
   const [copied, setCopied] = useState(false);
   const [showQR, setShowQR] = useState(false);
@@ -52,6 +61,9 @@ export const ShareModal = ({
   const { toast } = useToast();
 
   const baseUrl = window.location.origin;
+  // The organizer's own words and what a gift becomes, instead of the bare title (Dec 19, 2026).
+  const [friendMessage] = shareMessages({ title, stores: stores ?? [], beneficiary, why: storyLead(story) }, shareUrl).map((m) => m.text);
+  const shortLine = `“${title}”: every gift becomes a store gift card, so you can see where it goes.`;
   const progressOverlayUrl = slug ? `${baseUrl}/overlay/progress/${slug}` : '';
   const alertsOverlayUrl = slug ? `${baseUrl}/overlay/alerts/${slug}` : '';
 
@@ -131,7 +143,7 @@ export const ShareModal = ({
       name: "WhatsApp",
       icon: MessageCircle,
       color: "bg-[#25D366]",
-      onClick: () => window.open(`https://wa.me/?text=${encodeURIComponent(`${title} - ${shareUrl}`)}`, "_blank"),
+      onClick: () => window.open(`https://wa.me/?text=${encodeURIComponent(friendMessage)}`, "_blank"),
     },
     {
       name: "Messenger",
@@ -157,13 +169,13 @@ export const ShareModal = ({
         </svg>
       ),
       color: "bg-black",
-      onClick: () => window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(title)}&url=${encodeURIComponent(shareUrl)}`, "_blank"),
+      onClick: () => window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(shortLine)}&url=${encodeURIComponent(shareUrl)}`, "_blank"),
     },
     {
       name: "Email",
       icon: Mail,
       color: "bg-muted-foreground",
-      onClick: () => window.open(`mailto:?subject=${encodeURIComponent(`Support: ${title}`)}&body=${encodeURIComponent(`I wanted to share this fundraiser with you:\n\n${title}\n\n${shareUrl}\n\nEvery donation makes a difference!`)}`, "_blank"),
+      onClick: () => window.open(`mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(friendMessage)}`, "_blank"),
     },
   ];
 

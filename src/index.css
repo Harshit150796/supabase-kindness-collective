@@ -639,7 +639,7 @@ html[data-motion="paused"] .animate-marquee, html[data-motion="paused"] .voices-
 /* Touch requirements belong to shared controls, not individual forms. */
 @media (max-width: 767px), (pointer: coarse) {
   /* Inputs set in large display type (data-large-type, always over 16px) keep their size. */
-  .touch-form-control, input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([data-large-type]), textarea, select { font-size: 16px !important; }
+  .touch-form-control, input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([data-large-type]), textarea:not([data-large-type]), select { font-size: 16px !important; }
   .touch-control { min-height: 44px; }
   .touch-control:not(:has(span)):has(svg:only-child) { min-width: 44px; }
 }

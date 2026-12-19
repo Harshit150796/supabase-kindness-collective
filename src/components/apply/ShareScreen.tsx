@@ -3,7 +3,8 @@ import { Check, Copy, Mail, MessageSquare, Share2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { fundraiserShareUrl } from "@/lib/fundraiserSharing";
 import { prepareShareCard } from "@/lib/sharePreview";
-import { liveShareMessage } from "../../../supabase/functions/_shared/share-message.ts";
+import { shareMessages, type ShareMessage } from "../../../supabase/functions/_shared/share-message.ts";
+import { storyLead } from "../../../supabase/functions/_shared/fundraiser-pitch.ts";
 
 const SUPPORT = "support@coupondonation.com";
 export const HELLO_SUBJECT = "Hi CouponDonation";
@@ -14,6 +15,8 @@ interface ShareScreenProps {
   slug: string | null;
   title: string;
   beneficiary: string;
+  /** Their story: its first line opens each message, in their own words. */
+  story?: string;
   /** Store names, as they asked for them. */
   stores: string[];
   /** The address our emails go to, when we know it. */
@@ -24,17 +27,21 @@ interface ShareScreenProps {
 /**
  * Right after someone submits a fundraiser (founder request, Nov 22, 2026). Two things that work better on the
  * site than in an email, where links to our site were landing in Spam for new people:
- *  1. Text it to 5 people now: the same ready message as the "Your fundraiser is live" email (liveShareMessage),
+ *  1. Text it to 5 people now: ready messages for one person (the same as the "Your fundraiser is live" email,
+ *     plus the first line of their story), a group chat or church, and a public post (shareMessages; Dec 19, 2026),
  *     with Copy, Text it, WhatsApp and the phone's own share menu.
  *  2. A one-tap hello to support@ from their own email. In our Gmail tests, once someone had written to us,
  *     our emails with links reached their inbox instead of Spam.
  */
-export const ShareScreen = ({ fundraiserId, slug, title, beneficiary, stores, email, onGoToFundraiser }: ShareScreenProps) => {
+export const ShareScreen = ({ fundraiserId, slug, title, beneficiary, story, stores, email, onGoToFundraiser }: ShareScreenProps) => {
   const { toast } = useToast();
   const [copied, setCopied] = useState(false);
   const [helloOpened, setHelloOpened] = useState(false);
   const url = fundraiserShareUrl(slug, fundraiserId ?? "");
-  const { chat } = liveShareMessage({ title, stores, beneficiary }, url);
+  const messages = useMemo(() => shareMessages({ title, stores, beneficiary, why: storyLead(story) }, url), [title, stores, beneficiary, story, url]);
+  const [picked, setPicked] = useState<ShareMessage["id"]>("friend");
+  const chosen = messages.find((m) => m.id === picked) ?? messages[0];
+  const chat = chosen.text;
   const lead = chat.slice(0, chat.length - url.length).trimEnd();
   const e = encodeURIComponent;
   const canShare = typeof navigator !== "undefined" && "share" in navigator;
@@ -50,7 +57,7 @@ export const ShareScreen = ({ fundraiserId, slug, title, beneficiary, stores, em
     try {
       await navigator.clipboard.writeText(chat);
       setCopied(true);
-      toast({ title: "Message copied", description: "Paste it into a text to someone you know." });
+      toast({ title: "Message copied", description: picked === "post" ? "Paste it into your post." : picked === "group" ? "Paste it into your group chat." : "Paste it into a text to someone you know." });
       setTimeout(() => setCopied(false), 2000);
     } catch {
       toast({ title: "Couldn't copy", description: "Press and hold the message to copy it." });
@@ -72,7 +79,22 @@ export const ShareScreen = ({ fundraiserId, slug, title, beneficiary, stores, em
           The first gifts almost always come from people who know you. Send this to five people, one at a time.
         </p>
 
-        <div className="mt-6 rounded-2xl bg-secondary/70 p-4 text-[15px] leading-relaxed text-foreground" aria-label="Your message">
+        <div role="radiogroup" aria-label="Who it's for" className="mt-6 grid grid-cols-3 gap-1 rounded-full bg-secondary/70 p-1">
+          {messages.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              role="radio"
+              aria-checked={picked === m.id}
+              onClick={() => setPicked(m.id)}
+              className={`min-h-11 rounded-full px-2 text-[14px] font-medium leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${picked === m.id ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+            >
+              {m.id === "friend" ? "A friend" : m.id === "group" ? "Group chat" : "Social post"}
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-3 rounded-2xl bg-secondary/70 p-4 text-[15px] leading-relaxed text-foreground" aria-label="Your message" aria-live="polite">
           <p className="whitespace-pre-wrap select-text">{lead}</p>
           <p className="mt-2 break-all font-medium text-verify">{url}</p>
         </div>

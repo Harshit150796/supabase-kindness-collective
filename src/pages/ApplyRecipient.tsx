@@ -860,6 +860,7 @@ const ApplyRecipient = () => {
         slug={createdSlug}
         title={title}
         beneficiary={beneficiaryType}
+        story={story}
         stores={stores.map((id) => findRetailer(id).name)}
         email={userEmail || email || null}
         onGoToFundraiser={handleGoToDashboard}
@@ -957,6 +958,7 @@ const ApplyRecipient = () => {
             goalAmount={monthlyGoal}
             zipCode={zipCode}
             place={place}
+            firstName={((user?.user_metadata?.full_name as string | undefined) ?? "").trim().split(/\s+/)[0] || null}
             onEditStory={() => goToStep(2)}
             onEditDetails={() => goToStep(1)}
             onEditLocation={() => goToStep(3)}

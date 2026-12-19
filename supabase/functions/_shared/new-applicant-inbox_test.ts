@@ -43,7 +43,7 @@ Deno.test('Google signs applicants in on the form, so their answers stay and the
 Deno.test('the share screen sends the same message as the live email, and a hello to support@', () => {
   assertEquals(fromEmails, liveShareMessage, 'one message for the emails and the screen');
   const screen = read('src/components/apply/ShareScreen.tsx');
-  assertStringIncludes(screen, "import { liveShareMessage } from \"../../../supabase/functions/_shared/share-message.ts\";");
+  assertStringIncludes(screen, "import { shareMessages, type ShareMessage } from \"../../../supabase/functions/_shared/share-message.ts\";");
   assertEquals(/^import /m.test(read('supabase/functions/_shared/share-message.ts')), false, 'no imports, so the site can bundle it');
   for (const words of ['Text it to 5 people now', 'Get gift alerts in your inbox, not Spam', 'Hi CouponDonation, please keep me posted about my fundraiser.', 'Go to my fundraiser', 'sms:?&body=', 'https://wa.me/?text=', 'navigator.share', 'mailto:${SUPPORT}', 'https://mail.google.com/mail/?view=cm&fs=1&to=', 'const SUPPORT = "support@coupondonation.com";', 'prepareShareCard(slug)']) {
     assertStringIncludes(screen, words);
