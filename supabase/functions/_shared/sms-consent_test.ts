@@ -80,13 +80,15 @@ Deno.test('the Privacy Policy never shares text message consent', () => {
   const privacy = read('src/pages/Privacy.tsx');
   for (const part of [
     'No mobile opt-in or text message consent will be shared with third parties or affiliates.',
-    'No mobile information will be shared with third parties or affiliates for marketing or promotional purposes',
+    // RingCentral's exact sentence (TCR case, Dec 15, 2026), word for word, in both places.
+    'third parties or affiliates. No mobile information will be shared with third parties/affiliates for marketing/promotional purposes. RingCentral is a service provider',
+    'No mobile information will be shared with third parties/affiliates for marketing/promotional purposes. We never sell or rent your phone number.',
     'Text messaging originator opt-in data and consent will not be shared with any third parties.',
     'all of the categories above exclude text messaging originator opt-in data and consent',
     'RingCentral (text messages', '<DocLink to="/terms#sms">SMS Terms and Conditions</DocLink>', "id: 'sms'",
   ]) assert(privacy.includes(part), part);
   const legal = read('src/lib/legal.ts');
-  assert(legal.includes("PRIVACY_UPDATED = 'December 11, 2026'") && legal.includes("LEGAL_UPDATED = 'December 10, 2026'"));
+  assert(legal.includes("PRIVACY_UPDATED = 'December 21, 2026'") && legal.includes("LEGAL_UPDATED = 'December 10, 2026'"));
   // Links such as /terms#sms open at the section.
   assert(read('src/components/legal/LegalPage.tsx').includes('scrollIntoView'));
 });

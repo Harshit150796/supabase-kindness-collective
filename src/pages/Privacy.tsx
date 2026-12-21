@@ -55,7 +55,7 @@ const sections: LegalSection[] = [
         <><strong>Authorities</strong>, when the law requires it, or to protect people from harm or fraud.</>,
         <><strong>A buyer</strong> of CouponDonation's business, if that happens, under this policy.</>,
       ]} />
-      <p>No mobile opt-in or text message consent will be shared with third parties or affiliates. RingCentral is a service provider acting for us, not a third party: it receives your mobile number only to send you the texts you agreed to. Apart from that, all of the categories above exclude text messaging originator opt-in data and consent. See <a href="#sms" className="font-medium text-primary underline underline-offset-2">Text messages and phone numbers</a>.</p>
+      <p>No mobile opt-in or text message consent will be shared with third parties or affiliates. No mobile information will be shared with third parties/affiliates for marketing/promotional purposes. RingCentral is a service provider acting for us, not a third party: it receives your mobile number only to send you the texts you agreed to. Apart from that, all of the categories above exclude text messaging originator opt-in data and consent. See <a href="#sms" className="font-medium text-primary underline underline-offset-2">Text messages and phone numbers</a>.</p>
     </>,
   },
   {
@@ -108,7 +108,7 @@ const sections: LegalSection[] = [
     id: 'sms',
     title: 'Text messages and phone numbers',
     body: <>
-      <p>We do not share your SMS consent or phone number with third parties or affiliates for marketing purposes. No mobile information will be shared with third parties or affiliates for marketing or promotional purposes, and we never sell or rent your phone number. Text messaging originator opt-in data and consent will not be shared with any third parties. RingCentral, the service provider that sends our text messages for us, receives your mobile number only to deliver them. Your contact information is used only for the purposes outlined here.</p>
+      <p>We do not share your SMS consent or phone number with third parties or affiliates for marketing purposes. No mobile information will be shared with third parties/affiliates for marketing/promotional purposes. We never sell or rent your phone number. Text messaging originator opt-in data and consent will not be shared with any third parties. RingCentral, the service provider that sends our text messages for us, receives your mobile number only to deliver them. Your contact information is used only for the purposes outlined here.</p>
       <p>We send text messages only to people who agree to them by checking the optional text message box on our website's contact form. Giving us your phone number anywhere else, such as in your account, doesn't sign you up for texts. What we send, how often (up to {SMS_MAX_PER_WEEK} messages a week), the fees that may apply and how to stop are set out in our <DocLink to="/terms#sms">SMS Terms and Conditions</DocLink>.</p>
       <p>To stop texts, reply STOP to any message or text STOP to {SMS_NUMBER}. For help, reply HELP or email <SupportEmail />. Message and data rates may apply. Message frequency may vary.</p>
     </>,
